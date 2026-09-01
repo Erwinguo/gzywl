@@ -691,17 +691,21 @@ ul.social-icons.white li a:focus{
 }
 
 #app-partners .item {
-  float: left;
   position: relative;
-  margin-right: 2%;
-  width: 18.4%;
-  margin-bottom: 2%;
+  min-width: 0;
+}
+#app-partners.technology-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 36px;
 }
 #app-partners .item .logo-item {
   position: relative;
   display: block;
   overflow: hidden;
-  height: 100px;
+  height: 112px;
+  background: #fff;
   border: 1px solid #e1e1e1;
   border-radius: 3px;
   -webkit-transition: all .3s ease;
@@ -712,10 +716,18 @@ ul.social-icons.white li a:focus{
 }
 
 #app-partners .item .logo-item:hover {
-  border: 1px solid transparent;
-  -webkit-box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+  border-color: rgba(245, 172, 24, .72);
+  -webkit-box-shadow: 0 10px 28px rgba(18, 23, 38, .12);
+          box-shadow: 0 10px 28px rgba(18, 23, 38, .12);
+  -webkit-transform: translateY(-3px);
+          transform: translateY(-3px);
   opacity: 1;
+}
+#app-partners .item a.logo-item:focus-visible {
+  border-color: #f5ac18;
+  -webkit-box-shadow: 0 0 0 3px rgba(245, 172, 24, .22);
+          box-shadow: 0 0 0 3px rgba(245, 172, 24, .22);
+  outline: none;
 }
 #app-partners .item .logo-item img {
   position: absolute;
@@ -724,13 +736,70 @@ ul.social-icons.white li a:focus{
   left: 0;
   right: 0;
   margin: auto;
-  opacity: ;
+  width: 82%;
+  height: 64px;
+  object-fit: contain;
   -webkit-transition: all .3s ease;
+}
+#app-partners .item .logo-item img.logo-minimax-h3 {
+  width: 92%;
+  height: 82px;
+}
+#app-partners .official-logo-sprite {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  height: 68px;
+  background-image: url('../images/platforms/ocean-platforms.png');
+  background-repeat: no-repeat;
+  background-size: 313px 68px;
+  -webkit-transform: translate(-50%, -50%);
+          transform: translate(-50%, -50%);
+}
+#app-partners .ocean-engine-mark {
+  width: 150px;
+  background-position: 0 0;
+}
+#app-partners .ocean-qianchuan-mark {
+  width: 159px;
+  background-position: -154px 0;
 }
 
 #app-partners .column-last {
   clear: right;
   margin-right: 0!important;
+}
+@media (max-width: 992px) {
+  #app-partners.technology-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 576px) {
+  #app-partners.technology-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 26px;
+  }
+  #app-partners .item .logo-item {
+    height: 92px;
+  }
+  #app-partners .item .logo-item img {
+    width: 88%;
+    height: 56px;
+  }
+  #app-partners .item .logo-item img.logo-minimax-h3 {
+    width: 94%;
+    height: 70px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-partners .item .logo-item,
+  #app-partners .item .logo-item img {
+    -webkit-transition: none;
+    transition: none;
+  }
 }
 /*-------------------------------*/
     /*Mobile Apps ends */

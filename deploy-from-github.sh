@@ -10,8 +10,18 @@ if [ -d "$APP_DIR/.git" ]; then
   git -C "$APP_DIR" fetch origin "$BRANCH"
   git -C "$APP_DIR" reset --hard "origin/$BRANCH"
 else
-  find "$APP_DIR" -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} +
-  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$APP_DIR"
+  staging_dir="$(mktemp -d)"
+  trap 'rm -rf "$staging_dir"' EXIT
+  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$staging_dir/repo"
+  if [ -d "$APP_DIR/data" ]; then
+    cp -a "$APP_DIR/data" "$staging_dir/data"
+  fi
+  find "$APP_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  cp -a "$staging_dir/repo/." "$APP_DIR/"
+  if [ -d "$staging_dir/data" ]; then
+    rm -rf "$APP_DIR/data"
+    cp -a "$staging_dir/data" "$APP_DIR/data"
+  fi
 fi
 
 mkdir -p "$APP_DIR/data"

@@ -6,6 +6,9 @@ const crypto = require('crypto');
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const MESSAGE_FILE = path.join(DATA_DIR, 'messages.json');
+const ADMIN_CREDENTIAL_FILE = path.join(DATA_DIR, 'admin-credentials.json');
+const IMAGE_LIBRARY_DIR = path.resolve(process.env.IMAGE_LIBRARY_DIR || path.join(ROOT, 'ai-assets'));
+const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp']);
 const PORT = Number(process.env.PORT || 8765);
 const SECRET = process.env.CAPTCHA_SECRET || 'gzywl-local-captcha-change-me';
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -59,6 +62,68 @@ function safeEqual(a, b) {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
+function readAdminCredential() {
+  try { return JSON.parse(fs.readFileSync(ADMIN_CREDENTIAL_FILE, 'utf8')); } catch (_) { return null; }
+}
+
+function verifyAdminLogin(username, password) {
+  const saved = readAdminCredential();
+  if (!saved) return safeEqual(username, ADMIN_USER) && safeEqual(password, ADMIN_PASSWORD);
+  if (!safeEqual(username, saved.username) || !saved.salt || !saved.passwordHash) return false;
+  const actual = crypto.scryptSync(String(password), saved.salt, 64).toString('hex');
+  return safeEqual(actual, saved.passwordHash);
+}
+
+function saveAdminCredential(username, password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const passwordHash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  const temporary = `${ADMIN_CREDENTIAL_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, JSON.stringify({ username, salt, passwordHash }, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(temporary, ADMIN_CREDENTIAL_FILE);
+}
+
+function setAdminSession(res) {
+  const session = crypto.randomBytes(32).toString('hex');
+  sessions.set(session, Date.now() + 8 * 60 * 60 * 1000);
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': `admin_session=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`, 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify({ success: true }));
+}
+
+function isInside(parent, target) {
+  const relative = path.relative(parent, target);
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function imagePathFromId(id) {
+  if (typeof id !== 'string' || !id || id.includes('\0')) return null;
+  const target = path.resolve(IMAGE_LIBRARY_DIR, id.split('/').join(path.sep));
+  if (!isInside(IMAGE_LIBRARY_DIR, target) || !IMAGE_EXTENSIONS.has(path.extname(target).toLowerCase())) return null;
+  return target;
+}
+
+function collectImages(directory, prefix = '', images = []) {
+  if (!fs.existsSync(directory)) return images;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const fullPath = path.join(directory, entry.name);
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) collectImages(fullPath, relative, images);
+    else if (entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+      const stat = fs.statSync(fullPath);
+      images.push({ id: relative, name: entry.name, project: prefix || '未分类', size: stat.size, modifiedAt: stat.mtime.toISOString() });
+    }
+  }
+  return images;
+}
+
+function removeEmptyParents(directory) {
+  let current = directory;
+  while (isInside(IMAGE_LIBRARY_DIR, current) && fs.existsSync(current) && fs.readdirSync(current).length === 0) {
+    fs.rmdirSync(current);
+    current = path.dirname(current);
+  }
+}
+
 function serveFile(req, res) {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const relative = urlPath === '/' ? '/index.html' : urlPath;
@@ -76,16 +141,13 @@ const server = http.createServer(async (req, res) => {
       const attempt = loginAttempts.get(ip) || { count: 0, blockedUntil: 0 };
       if (attempt.blockedUntil > Date.now()) return json(res, 429, { error: '登录尝试过多，请稍后再试。' });
       const body = await readBody(req);
-      if (!safeEqual(body.username, ADMIN_USER) || !safeEqual(body.password, ADMIN_PASSWORD)) {
+      if (!verifyAdminLogin(body.username, body.password)) {
         attempt.count += 1; if (attempt.count >= 5) { attempt.count = 0; attempt.blockedUntil = Date.now() + 5 * 60 * 1000; }
         loginAttempts.set(ip, attempt);
         return json(res, 401, { error: '用户名或密码错误。' });
       }
       loginAttempts.delete(ip);
-      const session = crypto.randomBytes(32).toString('hex');
-      sessions.set(session, Date.now() + 8 * 60 * 60 * 1000);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': `admin_session=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`, 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ success: true })); return;
+      setAdminSession(res); return;
     }
     if (req.method === 'POST' && req.url === '/api/admin/logout') {
       const token = parseCookies(req).admin_session; if (token) sessions.delete(token);
@@ -97,6 +159,51 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
       const messages = JSON.parse(fs.readFileSync(MESSAGE_FILE, 'utf8')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       json(res, 200, { messages }); return;
+    }
+    if (req.method === 'GET' && req.url === '/api/admin/account') {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      const saved = readAdminCredential(); json(res, 200, { username: saved ? saved.username : ADMIN_USER }); return;
+    }
+    if (req.method === 'POST' && req.url === '/api/admin/account') {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      if (req.headers['x-requested-with'] !== 'image-manager') return json(res, 403, { error: '请求校验失败。' });
+      const body = await readBody(req);
+      const username = String(body.username || '').trim();
+      const currentPassword = String(body.currentPassword || '');
+      const newPassword = String(body.newPassword || '');
+      const currentUsername = (readAdminCredential() || {}).username || ADMIN_USER;
+      if (!verifyAdminLogin(currentUsername, currentPassword)) return json(res, 400, { error: '当前密码不正确。' });
+      if (!/^[A-Za-z0-9_.@-]{3,40}$/.test(username)) return json(res, 400, { error: '用户名需为 3–40 位，可使用字母、数字及 . _ @ -。' });
+      if (newPassword.length < 10 || newPassword.length > 128) return json(res, 400, { error: '新密码需为 10–128 位。' });
+      saveAdminCredential(username, newPassword); sessions.clear(); setAdminSession(res); return;
+    }
+    if (req.method === 'GET' && req.url === '/api/admin/images') {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      const images = collectImages(IMAGE_LIBRARY_DIR).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+      json(res, 200, { images, totalBytes: images.reduce((sum, item) => sum + item.size, 0), library: path.basename(IMAGE_LIBRARY_DIR) }); return;
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/admin/image?')) {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      const id = new URL(req.url, 'http://localhost').searchParams.get('id');
+      const file = imagePathFromId(id);
+      if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return json(res, 404, { error: '图片不存在。' });
+      const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.bmp': 'image/bmp' };
+      res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()], 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+      fs.createReadStream(file).pipe(res); return;
+    }
+    if (req.method === 'POST' && req.url === '/api/admin/images/delete') {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      if (req.headers['x-requested-with'] !== 'image-manager') return json(res, 403, { error: '请求校验失败。' });
+      const body = await readBody(req);
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids)].slice(0, 200) : [];
+      if (!ids.length) return json(res, 400, { error: '请选择要删除的图片。' });
+      let deletedBytes = 0; const deleted = [];
+      for (const id of ids) {
+        const file = imagePathFromId(id);
+        if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) continue;
+        deletedBytes += fs.statSync(file).size; fs.unlinkSync(file); deleted.push(id); removeEmptyParents(path.dirname(file));
+      }
+      json(res, 200, { success: true, deleted, deletedBytes }); return;
     }
     if (req.method === 'GET' && req.url.startsWith('/api/captcha')) {
       const a = crypto.randomInt(1, 10); const b = crypto.randomInt(1, 10); const id = randomId();

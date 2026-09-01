@@ -1,30 +1,25 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>留言管理 - 贵州鹦鹉螺文化传播有限公司</title>
-  <link rel="stylesheet" href="css/admin.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小螺互动管理后台</title><link rel="stylesheet" href="css/admin.css">
 </head>
-<body>
-  <main class="admin-shell">
-    <section id="login_view" class="panel login-panel">
-      <div class="brand">Nautilus <span>留言管理</span></div>
-      <h1>管理后台</h1>
-      <p class="muted">登录后查看网站留言</p>
-      <form id="login_form">
-        <label>用户名<input id="username" name="username" autocomplete="username" required></label>
-        <label>密码<input id="password" name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit">登录</button>
-        <p id="login_status" class="status"></p>
-      </form>
+<body><main class="admin-shell">
+  <section id="login_view" class="panel login-panel">
+    <div class="brand">小螺互动管理后台</div><h1>管理员登录</h1>
+    <p class="muted">登录后查找和清理“高级视频实验”上传的图片</p>
+    <form id="login_form"><label>用户名<input id="username" name="username" autocomplete="username" required></label><label>密码<input id="password" name="password" type="password" autocomplete="current-password" required></label><button type="submit">登录</button><p id="login_status" class="status"></p></form>
+  </section>
+  <section id="manager_view" hidden>
+    <header class="toolbar"><div><div class="brand">小螺互动管理后台</div><h1 id="page_title">AI 图片库</h1></div><button id="logout_btn" class="secondary">退出登录</button></header>
+    <nav class="admin-nav"><button class="nav-btn active" data-page="images_page">图片管理</button><button class="nav-btn" data-page="messages_page">网站留言 <span id="message_badge"></span></button><button class="nav-btn" data-page="account_page">账号设置</button></nav>
+    <section id="images_page" class="admin-page">
+      <div class="summary"><div><b id="image_count">0</b><span>张图片</span></div><div><b id="total_size">0 B</b><span>占用空间</span></div><div><b id="project_count">0</b><span>项目目录</span></div></div>
+      <div class="controls"><input id="search" type="search" placeholder="搜索文件名或项目目录…"><select id="sort"><option value="newest">最新上传</option><option value="oldest">最早上传</option><option value="largest">文件最大</option><option value="name">按名称</option></select><button id="refresh_btn" class="secondary">刷新</button></div>
+      <div class="selection-bar"><label><input id="select_all" type="checkbox"> 全选当前结果</label><span id="selection_text">未选择图片</span><button id="delete_btn" class="danger" disabled>删除所选</button></div>
+      <p id="manager_status" class="status" role="status"></p><div id="image_grid" class="image-grid"></div>
     </section>
-    <section id="messages_view" class="messages-view" hidden>
-      <header class="toolbar"><div><div class="brand">Nautilus <span>留言管理</span></div><h1>客户留言</h1></div><button id="logout_btn" class="secondary">退出登录</button></header>
-      <p id="count" class="muted"></p>
-      <div id="messages" class="message-list"></div>
-    </section>
-  </main>
-  <script src="js/admin.js"></script>
-</body>
-</html>
+    <section id="messages_page" class="admin-page" hidden><div class="section-head"><div><h2>网站留言</h2><p class="muted">查看客户通过官网联系表单提交的内容</p></div><button id="messages_refresh" class="secondary">刷新</button></div><p id="messages_status" class="status"></p><div id="messages" class="message-list"></div></section>
+    <section id="account_page" class="admin-page" hidden><div class="panel account-panel"><h2>修改登录账号</h2><p class="muted">用户名和密码修改后立即生效，其他已登录设备会退出。</p><form id="account_form"><label>新用户名<input id="new_username" autocomplete="username" required></label><label>当前密码<input id="current_password" type="password" autocomplete="current-password" required></label><label>新密码<input id="new_password" type="password" minlength="10" autocomplete="new-password" required></label><label>确认新密码<input id="confirm_password" type="password" minlength="10" autocomplete="new-password" required></label><button type="submit">保存修改</button><p id="account_status" class="status"></p></form></div></section>
+  </section>
+</main><script src="js/admin.js"></script></body></html>

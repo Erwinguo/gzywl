@@ -1,4 +1,8 @@
 .deploy-secrets.local
 data/messages.json
+data/admin-credentials.json
 gzywl-deploy.zip
 node_modules/
+gzywl-cn/
+gzywl-release.zip
+ai-assets/
