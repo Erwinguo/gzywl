@@ -38,6 +38,8 @@ node server.js
 
 ## GitHub 部署
 
+修改或发布官网前，先阅读 [官网更新流程](AGENTS.md) 和 [网站更新记录](WEBSITE_CHANGELOG.md)。完成后将本次改动和验证结果写入记录。
+
 服务器可以使用仓库中的 `deploy-from-github.sh` 拉取最新代码并重启 PM2 服务。部署脚本需要提前设置 `ADMIN_PASSWORD` 和 `CAPTCHA_SECRET` 环境变量，并由 Nginx 将公网流量转发到 Node.js 服务。
 
 ## 注意事项
