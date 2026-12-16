@@ -1,8 +1,21 @@
 const { createHash, randomBytes } = require('crypto');
+const fs = require('fs');
 const https = require('https');
 
-const appId = process.env.WECHAT_SHARE_APP_ID;
-const appSecret = process.env.WECHAT_SHARE_APP_SECRET;
+function loadCredentials() {
+  const appId = process.env.WECHAT_SHARE_APP_ID;
+  const appSecret = process.env.WECHAT_SHARE_APP_SECRET;
+  if (appId && appSecret) return { appId, appSecret };
+  try {
+    const config = JSON.parse(fs.readFileSync('/etc/gzywl/wechat-share.json', 'utf8'));
+    if (/^wx[0-9a-f]{16}$/i.test(config.appId) && /^[a-z0-9]{32}$/i.test(config.appSecret)) {
+      return { appId: config.appId, appSecret: config.appSecret };
+    }
+  } catch (_) { /* The share API remains disabled if the private configuration is unavailable. */ }
+  return {};
+}
+
+const { appId, appSecret } = loadCredentials();
 const apiOrigin = 'https://api.weixin.qq.com';
 const allowedOrigins = new Set(['https://www.gzywl.cn', 'https://gzywl.cn']);
 let cachedTicket;
