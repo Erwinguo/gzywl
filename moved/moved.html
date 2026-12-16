@@ -221,7 +221,8 @@
 
     <details class="share-panel" id="sharePanel">
       <summary class="btn btn-primary" id="shareBtn">微信分享</summary>
-      <p>在微信里打开公告，点右上角「···」，选择「发送给朋友」或「分享到朋友圈」。</p>
+      <p id="shareHelp">复制公告链接，发到微信的「文件传输助手」并点开。打开公告后，点右上角「···」分享。</p>
+      <p id="wechatCardStatus" role="status"></p>
       <button type="button" class="btn btn-ghost" id="copyLinkBtn">复制公告链接</button>
       <p id="shareStatus" role="status"></p>
       <input type="url" id="shareLink" aria-label="公告链接" readonly hidden>
@@ -240,23 +241,38 @@
 
   const copyBtn = document.getElementById("copyBtn");
   const copyIcon = document.getElementById("copyIcon");
-  const sharePanel = document.getElementById("sharePanel");
   const shareLink = document.getElementById("shareLink");
   const shareStatus = document.getElementById("shareStatus");
+  const wechatCardStatus = document.getElementById("wechatCardStatus");
   const shareData = { title: document.title, url: document.querySelector('link[rel="canonical"]').href };
   const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
   async function configureWeChatShare(){
     const pageUrl = location.href.split("#")[0];
+    const readyChannels = new Set();
+    function showUnavailable(){
+      clearTimeout(timeout);
+      wechatCardStatus.textContent = "微信暂未确认分享卡片，请在微信里重新打开公告后再试。";
+    }
+    function confirmCard(channel){
+      readyChannels.add(channel);
+      if(readyChannels.size === 2){
+        clearTimeout(timeout);
+        wechatCardStatus.textContent = "分享卡片已就绪。";
+      }
+    }
+    wechatCardStatus.textContent = "正在准备微信分享卡片…";
+    const timeout = setTimeout(showUnavailable, 10000);
     try{
       const response = await fetch("/moved/wechat-config?url=" + encodeURIComponent(pageUrl));
-      if(!response.ok) return;
+      if(!response.ok){ showUnavailable(); return; }
       const config = await response.json();
       const sdk = document.createElement("script");
       sdk.src = "https://res.wx.qq.com/open/js/jweixin-1.6.0.js";
+      sdk.addEventListener("error", showUnavailable);
       sdk.addEventListener("load", function(){
         const wx = window.wx;
-        if(!wx) return;
+        if(!wx){ showUnavailable(); return; }
         const image = document.querySelector('meta[property="og:image"]').content;
         const link = new URL(shareData.url);
         link.host = location.host;
@@ -264,17 +280,27 @@
         wx.ready(function(){
           wx.updateAppMessageShareData({
             ...card,
-            desc: document.querySelector('meta[name="description"]').content
+            desc: document.querySelector('meta[name="description"]').content,
+            success: () => confirmCard("friend"),
+            fail: showUnavailable
           });
-          wx.updateTimelineShareData(card);
+          wx.updateTimelineShareData({
+            ...card,
+            success: () => confirmCard("timeline"),
+            fail: showUnavailable
+          });
         });
+        wx.error(showUnavailable);
         wx.config({ ...config, jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"] });
       });
       document.head.appendChild(sdk);
-    }catch(e){ /* The share instructions remain available. */ }
+    }catch(e){ showUnavailable(); }
   }
 
-  if(isWeChat && location.protocol === "https:") configureWeChatShare();
+  if(isWeChat && location.protocol === "https:"){
+    document.getElementById("shareHelp").textContent = "点微信右上角「···」，选择「发送给朋友」或「分享到朋友圈」。";
+    configureWeChatShare();
+  }
 
   const COPY_SVG = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>';
   const CHECK_SVG = '<path d="M5 13l4 4L19 7"/>';
@@ -300,15 +326,6 @@
   }
 
   copyBtn.addEventListener("click", copyAddress);
-
-  document.getElementById("shareBtn").addEventListener("click", async function(event){
-    if(isWeChat || !navigator.share || sharePanel.open) return;
-
-    event.preventDefault();
-    sharePanel.open = true;
-    try{ await navigator.share(shareData); }
-    catch(e){ /* The instructions and copy button remain available. */ }
-  });
 
   document.getElementById("copyLinkBtn").addEventListener("click", async function(){
     let copied;
