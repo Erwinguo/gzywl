@@ -279,10 +279,16 @@
         const link = new URL(shareData.url);
         link.host = location.host;
         const card = { title: shareData.title, link: link.href, imgUrl: image };
+        const friendCard = {
+          ...card,
+          desc: document.querySelector('meta[name="description"]').content
+        };
         wx.ready(function(){
+          // Some WeChat clients dispatch the older menu event when sharing a webpage.
+          if(typeof wx.onMenuShareAppMessage === "function") wx.onMenuShareAppMessage({ ...friendCard, type: "link" });
+          if(typeof wx.onMenuShareTimeline === "function") wx.onMenuShareTimeline(card);
           wx.updateAppMessageShareData({
-            ...card,
-            desc: document.querySelector('meta[name="description"]').content,
+            ...friendCard,
             success: () => confirmCard("friend"),
             fail: showUnavailable
           });
@@ -293,7 +299,10 @@
           });
         });
         wx.error(showUnavailable);
-        wx.config({ ...config, jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"] });
+        wx.config({
+          ...config,
+          jsApiList: ["updateAppMessageShareData", "updateTimelineShareData", "onMenuShareAppMessage", "onMenuShareTimeline"]
+        });
       });
       document.head.appendChild(sdk);
     }catch(e){ showUnavailable(); }
