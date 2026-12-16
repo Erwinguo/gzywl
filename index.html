@@ -22,6 +22,7 @@
    <link rel="stylesheet" href="css/style.css?v=20260901-2">
    <link rel="stylesheet" href="css/contact.css">
     <link rel="stylesheet" href="css/yellow.css">
+<link rel="stylesheet" href="/css/footer-share.css?v=20261216">
 </head>
 <body data-spy="scroll" data-target=".navbar" data-offset="90">
 
@@ -448,13 +449,13 @@
    <div class="container">
       <div class="row">
          <div class="col-md-12 col-sm-12 text-center">
-            <ul class="social-icons bottom25 wow fadeInUp" data-wow-delay="300ms">
-               <li><a href="javascript:void(0)"><i class="fa fa-facebook"></i> </a> </li>
-               <li><a href="javascript:void(0)"><i class="fa fa-twitter"></i> </a> </li>
-               <li><a href="javascript:void(0)"><i class="fa fa-google-plus"></i> </a> </li>
-               <li><a href="javascript:void(0)"><i class="fa fa-linkedin"></i> </a> </li>
-               <li><a href="javascript:void(0)"><i class="fa fa-instagram"></i> </a> </li>
-               <li><a href="javascript:void(0)"><i class="fa fa-envelope-o"></i> </a> </li>
+            <ul class="website-share-links" aria-label="分享官网及联系邮箱">
+               <li><button type="button" class="website-share-link" data-website-share="wechat" aria-label="分享到微信" title="分享到微信"><i class="fa fa-weixin" aria-hidden="true"></i><span class="website-share-label">微信</span></button></li>
+               <li><a class="website-share-link" href="https://service.weibo.com/share/share.php?url=https%3A%2F%2Fwww.gzywl.cn%2F&amp;title=%E6%AC%A2%E8%BF%8E%E8%8E%85%E4%B8%B4%E9%B9%A6%E9%B9%89%E8%9E%BA&amp;pic=https%3A%2F%2Fwww.gzywl.cn%2Fimages%2Fnautilus-share.png" target="_blank" rel="noopener noreferrer" aria-label="分享到微博" title="分享到微博"><i class="fa fa-weibo" aria-hidden="true"></i><span class="website-share-label">微博</span></a></li>
+               <li><button type="button" class="website-share-link" data-website-share="zhihu" aria-label="分享到知乎" title="分享到知乎"><span class="website-share-glyph" aria-hidden="true">知</span><span class="website-share-label">知乎</span></button></li>
+               <li><button type="button" class="website-share-link" data-website-share="xiaohongshu" aria-label="分享到小红书" title="分享到小红书"><span class="website-share-glyph xhs" aria-hidden="true">小红书</span><span class="website-share-label">小红书</span></button></li>
+               <li><a class="website-share-link" href="https://connect.qq.com/widget/shareqq/index.html?url=https%3A%2F%2Fwww.gzywl.cn%2F&amp;title=%E6%AC%A2%E8%BF%8E%E8%8E%85%E4%B8%B4%E9%B9%A6%E9%B9%89%E8%9E%BA&amp;desc=%E8%B4%B5%E5%B7%9E%E9%B9%A6%E9%B9%89%E8%9E%BA%E6%96%87%E5%8C%96%E4%BC%A0%E6%92%AD%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8&amp;pics=https%3A%2F%2Fwww.gzywl.cn%2Fimages%2Fnautilus-share.png" target="_blank" rel="noopener noreferrer" aria-label="分享到QQ" title="分享到QQ"><i class="fa fa-qq" aria-hidden="true"></i><span class="website-share-label">QQ</span></a></li>
+               <li><a class="website-share-link" href="mailto:admin@gzywl.cn" aria-label="邮件联系 admin@gzywl.cn" title="邮件联系 admin@gzywl.cn"><i class="fa fa-envelope-o" aria-hidden="true"></i><span class="website-share-label">邮件</span></a></li>
             </ul>
             <p class="copyrights wow fadeInUp" data-wow-delay="350ms"> &copy; 2026 gzywl.cn </p>
             <p><a href="http://beian.miit.gov.cn" target="_blank">黔ICP备18012360号-1</a></p>
@@ -522,5 +523,14 @@
 <!--Google Map API-->
 <script src="js/functions.js"></script>
 <script src="js/contact.js"></script>
+<dialog id="website-share-dialog" aria-labelledby="website-share-title" aria-describedby="website-share-instructions">
+ <div class="website-share-dialog-heading"><h2 id="website-share-title">分享官网</h2><button type="button" id="website-share-close" aria-label="关闭分享窗口">×</button></div>
+ <p id="website-share-instructions"></p>
+ <img id="website-share-qr" src="/images/website-share-qr.png" width="220" height="220" alt="微信扫码打开鹦鹉螺官网" hidden loading="lazy">
+ <textarea id="website-share-text" aria-label="可编辑的分享文案" hidden></textarea>
+ <div class="website-share-dialog-actions"><button type="button" id="website-share-copy">复制分享文案</button><a id="website-share-platform" target="_blank" rel="noopener noreferrer" hidden>打开平台</a></div>
+ <p id="website-share-status" role="status" aria-live="polite"></p>
+</dialog>
+<script defer src="/js/footer-share.js?v=20261216"></script>
 </body>
 </html>
