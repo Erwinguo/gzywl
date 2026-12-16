@@ -102,17 +102,8 @@
   .icon-btn:hover{color:var(--ink);}
   .link-value{font-size:16px;font-weight:600;line-height:1.6;word-break:break-all;color:var(--ink);}
   .btn-row{display:flex;gap:12px;flex-wrap:wrap;}
-  .tag{
-    display:inline-flex;align-items:center;flex:none;
-    background:var(--ink);color:#fff;
-    font-size:12px;font-weight:700;letter-spacing:1px;
-    padding:3px 10px;border-radius:8px;
-  }
-  .btn .tag{background:var(--orange);}
-  .tag-addr{margin-right:10px;}
   .icon{width:19px;height:19px;flex:none;display:inline-block;}
   .btn .icon{width:18px;height:18px;}
-  .tag .icon{width:13px;height:13px;}
   .hero-truck{position:relative;width:94px;flex:none;}
   .hero-truck svg{display:block;width:100%;height:auto;}
   .truck-logo{position:absolute;left:13%;top:24%;width:40%;height:44%;object-fit:contain;}
@@ -216,8 +207,8 @@
         <div class="link-value">贵阳市云岩区大营坡中大国际广场A1栋23楼12号房</div>
       </div>
       <div class="btn-row">
-        <a class="btn btn-ghost" id="navBtn" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-7-7 18-3.5-7.5L3 11Z"/></svg><span class="tag">导航</span><span class="btn-text">来谈（喝）工（咖）作（啡）</span></a>
-        <a class="btn btn-ghost" href="tel:085185951934"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.35a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg><span class="tag">电话</span><span class="btn-text">085185951934</span></a>
+        <a class="btn btn-ghost" id="navBtn" href="https://uri.amap.com/search?keyword=%E8%B4%B5%E9%98%B3%E5%B8%82%E4%BA%91%E5%B2%A9%E5%8C%BA%E5%A4%A7%E8%90%A5%E5%9D%A1%E4%B8%AD%E5%A4%A7%E5%9B%BD%E9%99%85%E5%B9%BF%E5%9C%BAA1%E6%A0%8B&amp;city=%E8%B4%B5%E9%98%B3" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-7-7 18-3.5-7.5L3 11Z"/></svg><span class="btn-text">来谈（喝）工（咖）作（啡）</span></a>
+        <a class="btn btn-ghost" href="tel:085185951934"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.35a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg><span class="btn-text">085185951934</span></a>
       </div>
     </section>
 
@@ -272,10 +263,6 @@
     }
     copyAddress();
   });
-
-  // 导航：跳转高德地图搜索该地址
-  document.getElementById("navBtn").href =
-    "https://uri.amap.com/search?keyword=" + encodeURIComponent(ADDRESS) + "&city=贵阳";
 </script>
 </body>
 </html>
