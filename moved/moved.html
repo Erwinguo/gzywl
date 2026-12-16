@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搬家啦 · 鹦鹉螺新址</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --ink:#231815;
+    --orange:#FF9E1B;
+    --yellow:#FFD86B;
+    --cream:#FFF6E9;
+    --green:#3ECF8E;
+    --line:#F1E3C8;
+    --body:#5A4F45;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{min-height:100%;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    padding:40px 20px;
+    position:relative;overflow-x:hidden;
+  }
+  /* ===== 背景色块 ===== */
+  .blob{position:fixed;border-radius:50%;z-index:0;filter:blur(2px);}
+  .blob.a{width:320px;height:320px;background:var(--yellow);opacity:.55;top:-90px;left:-90px;}
+  .blob.b{width:260px;height:260px;background:var(--orange);opacity:.22;bottom:-70px;right:-60px;}
+  .blob.c{width:150px;height:150px;background:var(--green);opacity:.18;top:38%;right:8%;}
+  .blob.d{width:120px;height:120px;background:var(--orange);opacity:.18;bottom:16%;left:6%;}
+
+  .card{
+    position:relative;z-index:1;
+    width:100%;max-width:560px;
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:32px;
+    box-shadow:10px 10px 0 var(--ink);
+    padding:44px 36px 34px;
+  }
+  .brand-logo{
+    width:180px;height:auto;display:block;
+    margin-bottom:22px;
+  }
+  .badge{
+    display:inline-block;
+    background:var(--ink);color:#fff;
+    font-size:13px;font-weight:700;letter-spacing:3px;
+    padding:7px 16px;border-radius:999px;
+    margin-bottom:22px;
+  }
+  .hero-row{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    margin-bottom:22px;
+  }
+  .hero-logo{height:46px;width:auto;}
+  .announce-tag{
+    background:var(--ink);color:#fff;
+    font-size:15px;font-weight:700;letter-spacing:3px;
+    padding:8px 16px;border-radius:12px;
+  }
+  .title{
+    font-size:56px;font-weight:900;letter-spacing:5px;line-height:1;
+    margin-bottom:16px;
+  }
+  .title em{
+    font-style:normal;color:var(--orange);
+    background:var(--yellow);
+    border:2px solid var(--ink);border-radius:14px;
+    padding:0 10px;display:inline-block;transform:rotate(-3deg);
+  }
+  .lead{
+    font-size:19px;font-weight:500;color:var(--body);line-height:1.8;
+    margin-bottom:28px;
+  }
+
+  /* ===== 地址色块卡 ===== */
+  .addr-card{margin-bottom:26px;}
+  .link-card{
+    background:#F5F5F5;border:1px solid #E6E6E6;border-radius:18px;
+    padding:16px 18px;margin-bottom:14px;
+  }
+  .link-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .link-label{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#8A8A8A;}
+  .link-actions{display:flex;align-items:center;gap:16px;}
+  .icon-btn{border:none;background:none;cursor:pointer;color:#666;padding:0;display:inline-flex;}
+  .icon-btn:hover{color:var(--ink);}
+  .link-value{font-size:16px;font-weight:600;line-height:1.6;word-break:break-all;color:var(--ink);}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;}
+  .tag{
+    display:inline-flex;align-items:center;flex:none;
+    background:var(--ink);color:#fff;
+    font-size:12px;font-weight:700;letter-spacing:1px;
+    padding:3px 10px;border-radius:8px;
+  }
+  .btn .tag{background:var(--orange);}
+  .tag-addr{margin-right:10px;}
+  .icon{width:19px;height:19px;flex:none;display:inline-block;}
+  .btn .icon{width:18px;height:18px;}
+  .tag .icon{width:13px;height:13px;}
+  .hero-truck{position:relative;width:94px;flex:none;}
+  .hero-truck svg{display:block;width:100%;height:auto;}
+  .truck-logo{position:absolute;left:13%;top:24%;width:40%;height:44%;object-fit:contain;}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:2px solid var(--ink);cursor:pointer;text-decoration:none;
+    font-size:16px;font-weight:700;letter-spacing:1px;
+    padding:13px 20px;border-radius:16px;
+    transition:transform .15s,box-shadow .15s,background .2s;
+  }
+  .btn-text{flex:1;text-align:center;line-height:1.5;min-width:0;}
+  .btn:active{transform:scale(.96);}
+  .btn-primary{
+    background:var(--orange);color:#fff;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .btn-primary:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink);}
+  .btn-ghost{background:#fff;color:var(--ink);}
+  .btn-ghost:hover{background:var(--yellow);}
+  .btn.done{background:var(--green);border-color:var(--ink);color:#fff;}
+
+  .note{
+    font-size:16px;color:var(--body);line-height:1.9;
+    background:var(--yellow);
+    border-radius:18px;padding:18px 20px;
+    margin-bottom:28px;
+  }
+  .note p + p{margin-top:8px;}
+  .note-emoji{margin-left:4px;white-space:nowrap;}
+
+  .site-cta{
+    display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
+  }
+  .site-cta p{font-size:15px;color:var(--body);}
+  .btn-site{
+    background:var(--ink);color:#fff;
+    box-shadow:4px 4px 0 var(--orange);
+    font-size:17px;
+  }
+  .btn-site:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--orange);}
+  .footer{
+    margin-top:26px;text-align:center;
+    font-size:13px;color:#B7A98C;letter-spacing:2px;
+  }
+  @media (max-width:480px){
+    .card{padding:28px 20px 24px;box-shadow:6px 6px 0 var(--ink);}
+    .title{font-size:42px;}
+    .btn{width:100%;}
+    .hero-row{justify-content:center;gap:12px;}
+    .hero-truck{width:80px;}
+    .hero-logo{height:38px;}
+  }
+</style>
+</head>
+<body>
+  <div class="blob a"></div>
+  <div class="blob b"></div>
+  <div class="blob c"></div>
+  <div class="blob d"></div>
+
+  <main class="card">
+    <div class="hero-row">
+      <div class="hero-truck">
+        <svg viewBox="0 0 120 80" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="16" width="64" height="40" rx="7" fill="var(--yellow)"/>
+          <rect x="72" y="26" width="28" height="30" rx="6" fill="var(--orange)"/>
+          <rect x="79" y="32" width="13" height="11" rx="3" fill="#FFF6E9"/>
+          <rect x="6" y="58" width="98" height="5" rx="2" fill="var(--ink)"/>
+          <circle cx="28" cy="63" r="9" fill="var(--ink)"/>
+          <circle cx="28" cy="63" r="3.5" fill="#fff"/>
+          <circle cx="84" cy="63" r="9" fill="var(--ink)"/>
+          <circle cx="84" cy="63" r="3.5" fill="#fff"/>
+        </svg>
+        <img class="truck-logo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NFKfbnL0oo3WMDx83l9cF3WJnqc" alt="鹦鹉螺">
+      </div>
+      <img class="hero-logo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SmXPbKRMAo2Pv7xYEtdcvNhNnrg" alt="鹦鹉螺 Nautilus">
+      <span class="announce-tag">搬家公告</span>
+    </div>
+
+    <h1 class="title">搬家<em>啦</em></h1>
+    <p class="lead">业务升级，换个新地儿。<br>新地址在这
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;vertical-align:-3px"><path d="M12 4v16"/><path d="M6 14l6 6 6-6"/></svg>
+    </p>
+
+    <section class="addr-card">
+      <div class="link-card">
+        <div class="link-head">
+          <span class="link-label">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/><path d="M13 4l-2 16"/></svg>
+            Address
+          </span>
+          <span class="link-actions">
+            <button class="icon-btn" id="shareBtn" aria-label="分享">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+            </button>
+            <button class="icon-btn" id="copyBtn" aria-label="复制地址">
+              <svg class="icon" id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            </button>
+          </span>
+        </div>
+        <div class="link-value">贵阳市云岩区大营坡中大国际广场A1栋23楼12号房</div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-ghost" id="navBtn" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-7-7 18-3.5-7.5L3 11Z"/></svg><span class="tag">导航</span><span class="btn-text">来谈（喝）工（咖）作（啡）</span></a>
+        <a class="btn btn-ghost" href="tel:085185951934"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.35a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg><span class="tag">电话</span><span class="btn-text">085185951934</span></a>
+      </div>
+    </section>
+
+    <section class="note">
+      <p>给您造成了不便，还请您包涵<span class="note-emoji" role="img" aria-label="可怜">🥺🥺</span></p>
+      <p>窝点升级，搬砖继续，助力霸霸，事业飞起。<span class="note-emoji" role="img" aria-label="社会社会">😎</span></p>
+      <p>差不多安顿好了，状态也拉满啦，线上线下营业照常，有事随时呼我们。<span class="note-emoji" role="img" aria-label="么么哒">😘</span></p>
+    </section>
+
+    <section class="site-cta">
+      <p>了解更多，请移步官网</p>
+      <a class="btn btn-site" href="https://www.gzywl.cn/" target="_blank" rel="noopener">前往鹦鹉螺官网 →</a>
+    </section>
+
+    <div class="footer">鹦鹉螺 Nautilus</div>
+  </main>
+
+<script>
+  const ADDRESS = "贵阳市云岩区大营坡中大国际广场A1栋23楼12号房";
+
+  const copyBtn = document.getElementById("copyBtn");
+  const copyIcon = document.getElementById("copyIcon");
+  const shareBtn = document.getElementById("shareBtn");
+
+  const COPY_SVG = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>';
+  const CHECK_SVG = '<path d="M5 13l4 4L19 7"/>';
+
+  function fallbackCopy(text){
+    const ta=document.createElement("textarea");
+    ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");}catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  async function copyAddress(){
+    try{ await navigator.clipboard.writeText(ADDRESS); }
+    catch(e){ fallbackCopy(ADDRESS); }
+    copyIcon.innerHTML = CHECK_SVG;
+    copyBtn.style.color = "var(--green)";
+    setTimeout(function(){
+      copyIcon.innerHTML = COPY_SVG;
+      copyBtn.style.color = "";
+    },1800);
+  }
+
+  copyBtn.addEventListener("click", copyAddress);
+
+  shareBtn.addEventListener("click", async function(){
+    if(navigator.share){
+      try{ await navigator.share({ title:"鹦鹉螺新地址", text:ADDRESS }); return; }catch(e){}
+    }
+    copyAddress();
+  });
+
+  // 导航：跳转高德地图搜索该地址
+  document.getElementById("navBtn").href =
+    "https://uri.amap.com/search?keyword=" + encodeURIComponent(ADDRESS) + "&city=贵阳";
+</script>
+</body>
+</html>
