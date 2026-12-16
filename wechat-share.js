@@ -18,6 +18,7 @@ function loadCredentials() {
 const { appId, appSecret } = loadCredentials();
 const apiOrigin = 'https://api.weixin.qq.com';
 const allowedOrigins = new Set(['https://www.gzywl.cn', 'https://gzywl.cn']);
+const sharePaths = new Set(['/', '/index.html', '/moved/moved.html']);
 let cachedTicket;
 let refresh;
 let retryAfter = 0;
@@ -81,12 +82,12 @@ async function getTicket() {
   return refresh;
 }
 
-async function signAnnouncement(pageUrl) {
+async function signSharePage(pageUrl) {
   if (!pageUrl || pageUrl.length > 2048) return { status: 400 };
   let url;
   try { url = new URL(pageUrl); }
   catch (_) { return { status: 400 }; }
-  if (!allowedOrigins.has(url.origin) || url.pathname !== '/moved/moved.html' ||
+  if (!allowedOrigins.has(url.origin) || !sharePaths.has(url.pathname) ||
       url.username || url.password || pageUrl.includes('#')) return { status: 400 };
   if (!appId || !appSecret) return { status: 503 };
 
@@ -98,4 +99,4 @@ async function signAnnouncement(pageUrl) {
   return { status: 200, config: { appId, timestamp, nonceStr, signature } };
 }
 
-module.exports = { signAnnouncement };
+module.exports = { signSharePage };

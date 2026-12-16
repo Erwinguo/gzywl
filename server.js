@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { signAnnouncement } = require('./wechat-share');
+const { signSharePage } = require('./wechat-share');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -138,10 +138,10 @@ function serveFile(req, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === 'GET' && req.url.startsWith('/moved/wechat-config?')) {
+    if (req.method === 'GET' && (req.url.startsWith('/wechat-config?') || req.url.startsWith('/moved/wechat-config?'))) {
       const pageUrl = new URL(req.url, 'http://localhost').searchParams.get('url');
       try {
-        const { status, config } = await signAnnouncement(pageUrl);
+        const { status, config } = await signSharePage(pageUrl);
         return json(res, status, config || { error: '微信分享签名暂不可用。' });
       } catch (_) {
         return json(res, 502, { error: '微信分享签名暂不可用。' });
