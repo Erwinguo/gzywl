@@ -4,6 +4,8 @@
 
 ## 2026-12-16
 
+- **将 B 站徽标简化为小电视 Logo。** `index.html` 移除徽标内的花火字标，`css/marketing-resources.css` 让小电视沿用标准徽标尺寸，移除未再使用的 `images/resources/marketing-bilibili-huahuo.png`。本地完成，待发布。已在浏览器确认只显示小电视，并验证白色默认状态、悬停原色及触屏显示。
+
 - **更新首页「营销资源」Logo 的悬停状态。** `css/marketing-resources.css` 将七张 Logo 默认显示为白色，鼠标悬停时恢复原色，保留黄色圆底和圆环动画。`index.html` 更新该样式表的缓存版本。本地完成，待发布。已在浏览器验证悬停、移开、触屏和减少动态效果设置。
 
 - **按提供的文案和 Logo 更新首页「营销资源」。** `index.html` 换成六项营销资源，`images/resources/marketing-*.png` 使用压缩包中的七张图，`css/marketing-resources.css` 延续黄色圆底、白色描边和悬停动画。保留中间手机插画，窄屏按文档顺序排列。基线为主分支 `ccbc960`。本地完成，待发布。已核对文案及图片，在 1366、768、390 和 320 像素宽度验证排版、图片加载和文字溢出，并测试悬停动画和减少动态效果设置。

@@ -36,19 +36,6 @@
    filter: brightness(0) invert(1);
 }
 
-.marketing-resource .icon--paired img {
-   width: 43px;
-   height: 43px;
-   margin-top: -3px;
-}
-
-.marketing-resource .icon--paired img + img {
-   width: 68px;
-   height: 17px;
-   object-fit: cover;
-   margin-top: 0;
-}
-
 @media (hover: hover) {
    .marketing-resource:hover .icon {
       animation: marketing-resource-pulse 1s infinite;
