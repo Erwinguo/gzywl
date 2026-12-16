@@ -33,7 +33,7 @@
    width: 66px;
    height: 66px;
    object-fit: contain;
-   filter: drop-shadow(0 0 1px #fff);
+   filter: brightness(0) invert(1);
 }
 
 .marketing-resource .icon--paired img {
@@ -49,8 +49,14 @@
    margin-top: 0;
 }
 
-.marketing-resource:hover .icon {
-   animation: marketing-resource-pulse 1s infinite;
+@media (hover: hover) {
+   .marketing-resource:hover .icon {
+      animation: marketing-resource-pulse 1s infinite;
+   }
+
+   .marketing-resource:hover .icon img {
+      filter: none;
+   }
 }
 
 @keyframes marketing-resource-pulse {
