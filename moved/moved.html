@@ -246,6 +246,36 @@
   const shareData = { title: document.title, url: document.querySelector('link[rel="canonical"]').href };
   const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
+  async function configureWeChatShare(){
+    const pageUrl = location.href.split("#")[0];
+    try{
+      const response = await fetch("/moved/wechat-config?url=" + encodeURIComponent(pageUrl));
+      if(!response.ok) return;
+      const config = await response.json();
+      const sdk = document.createElement("script");
+      sdk.src = "https://res.wx.qq.com/open/js/jweixin-1.6.0.js";
+      sdk.addEventListener("load", function(){
+        const wx = window.wx;
+        if(!wx) return;
+        const image = document.querySelector('meta[property="og:image"]').content;
+        const link = new URL(shareData.url);
+        link.host = location.host;
+        const card = { title: shareData.title, link: link.href, imgUrl: image };
+        wx.ready(function(){
+          wx.updateAppMessageShareData({
+            ...card,
+            desc: document.querySelector('meta[name="description"]').content
+          });
+          wx.updateTimelineShareData(card);
+        });
+        wx.config({ ...config, jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"] });
+      });
+      document.head.appendChild(sdk);
+    }catch(e){ /* The share instructions remain available. */ }
+  }
+
+  if(isWeChat && location.protocol === "https:") configureWeChatShare();
+
   const COPY_SVG = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>';
   const CHECK_SVG = '<path d="M5 13l4 4L19 7"/>';
 
