@@ -275,10 +275,9 @@
     if(isWeChat || !navigator.share || sharePanel.open) return;
 
     event.preventDefault();
+    sharePanel.open = true;
     try{ await navigator.share(shareData); }
-    catch(error){
-      if(error.name !== "AbortError") sharePanel.open = true;
-    }
+    catch(e){ /* The instructions and copy button remain available. */ }
   });
 
   document.getElementById("copyLinkBtn").addEventListener("click", async function(){
