@@ -97,7 +97,6 @@
   }
   .link-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
   .link-label{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#8A8A8A;}
-  .link-actions{display:flex;align-items:center;gap:16px;}
   .icon-btn{border:none;background:none;cursor:pointer;color:#666;padding:0;display:inline-flex;}
   .icon-btn:hover{color:var(--ink);}
   .link-value{font-size:16px;font-weight:600;line-height:1.6;word-break:break-all;color:var(--ink);}
@@ -133,6 +132,13 @@
   }
   .note p + p{margin-top:8px;}
   .note-emoji{margin-left:4px;white-space:nowrap;}
+
+  .share-panel{text-align:center;margin-bottom:24px;}
+  .share-panel summary{list-style:none;}
+  .share-panel summary::-webkit-details-marker{display:none;}
+  .share-panel p{margin:12px 0;color:var(--body);font-size:15px;line-height:1.6;}
+  .share-panel p:empty{margin:0;}
+  .share-panel input{width:100%;margin-top:10px;padding:8px;font:inherit;}
 
   .site-cta{
     display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
@@ -195,14 +201,9 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/><path d="M13 4l-2 16"/></svg>
             Address
           </span>
-          <span class="link-actions">
-            <button class="icon-btn" id="shareBtn" aria-label="分享">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-            </button>
-            <button class="icon-btn" id="copyBtn" aria-label="复制地址">
-              <svg class="icon" id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-            </button>
-          </span>
+          <button class="icon-btn" id="copyBtn" aria-label="复制地址">
+            <svg class="icon" id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
         </div>
         <div class="link-value">贵阳市云岩区大营坡中大国际广场A1栋23楼12号房</div>
       </div>
@@ -218,6 +219,14 @@
       <p>升级完成，状态拉满，线上线下营业照常，有事随时呼我们。<span class="note-emoji" role="img" aria-label="么么哒">😘</span></p>
     </section>
 
+    <details class="share-panel" id="sharePanel">
+      <summary class="btn btn-primary" id="shareBtn">微信分享</summary>
+      <p>在微信里打开公告，点右上角「···」，选择「发送给朋友」或「分享到朋友圈」。</p>
+      <button type="button" class="btn btn-ghost" id="copyLinkBtn">复制公告链接</button>
+      <p id="shareStatus" role="status"></p>
+      <input type="url" id="shareLink" aria-label="公告链接" readonly hidden>
+    </details>
+
     <section class="site-cta">
       <p>了解更多，请移步官网</p>
       <a class="btn btn-site" href="https://www.gzywl.cn/" target="_blank" rel="noopener">前往鹦鹉螺官网 →</a>
@@ -231,7 +240,11 @@
 
   const copyBtn = document.getElementById("copyBtn");
   const copyIcon = document.getElementById("copyIcon");
-  const shareBtn = document.getElementById("shareBtn");
+  const sharePanel = document.getElementById("sharePanel");
+  const shareLink = document.getElementById("shareLink");
+  const shareStatus = document.getElementById("shareStatus");
+  const shareData = { title: document.title, url: document.querySelector('link[rel="canonical"]').href };
+  const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
   const COPY_SVG = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>';
   const CHECK_SVG = '<path d="M5 13l4 4L19 7"/>';
@@ -240,8 +253,9 @@
     const ta=document.createElement("textarea");
     ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
     document.body.appendChild(ta);ta.select();
-    try{document.execCommand("copy");}catch(e){}
-    document.body.removeChild(ta);
+    try{ return document.execCommand("copy"); }
+    catch(e){ return false; }
+    finally{ document.body.removeChild(ta); }
   }
 
   async function copyAddress(){
@@ -257,11 +271,31 @@
 
   copyBtn.addEventListener("click", copyAddress);
 
-  shareBtn.addEventListener("click", async function(){
-    if(navigator.share){
-      try{ await navigator.share({ title:"鹦鹉螺新地址", text:ADDRESS }); return; }catch(e){}
+  document.getElementById("shareBtn").addEventListener("click", async function(event){
+    if(isWeChat || !navigator.share || sharePanel.open) return;
+
+    event.preventDefault();
+    try{ await navigator.share(shareData); }
+    catch(error){
+      if(error.name !== "AbortError") sharePanel.open = true;
     }
-    copyAddress();
+  });
+
+  document.getElementById("copyLinkBtn").addEventListener("click", async function(){
+    let copied;
+    try{
+      await navigator.clipboard.writeText(shareData.url);
+      copied = true;
+    }catch(e){
+      copied = fallbackCopy(shareData.url);
+    }
+    shareStatus.textContent = copied ? "公告链接已复制" : "请复制下方的公告链接";
+    shareLink.hidden = copied;
+    if(!copied){
+      shareLink.value = shareData.url;
+      shareLink.focus();
+      shareLink.select();
+    }
   });
 </script>
 </body>
