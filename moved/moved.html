@@ -223,9 +223,11 @@
       <summary class="btn btn-primary" id="shareBtn">微信分享</summary>
       <p id="shareHelp">复制公告链接，发到微信的「文件传输助手」并点开。打开公告后，点右上角「···」分享。</p>
       <p id="wechatCardStatus" role="status"></p>
-      <button type="button" class="btn btn-ghost" id="copyLinkBtn">复制公告链接</button>
-      <p id="shareStatus" role="status"></p>
-      <input type="url" id="shareLink" aria-label="公告链接" readonly hidden>
+      <div id="shareCopy">
+        <button type="button" class="btn btn-ghost" id="copyLinkBtn">复制公告链接</button>
+        <p id="shareStatus" role="status"></p>
+        <input type="url" id="shareLink" aria-label="公告链接" readonly hidden>
+      </div>
     </details>
 
     <section class="site-cta">
@@ -298,7 +300,8 @@
   }
 
   if(isWeChat && location.protocol === "https:"){
-    document.getElementById("shareHelp").textContent = "点微信右上角「···」，选择「发送给朋友」或「分享到朋友圈」。";
+    document.getElementById("shareCopy").hidden = true;
+    document.getElementById("shareHelp").textContent = "卡片就绪后，点屏幕顶部黑色栏右侧的「···」，选择「分享到朋友圈」或「发送给朋友」。";
     configureWeChatShare();
   }
 
