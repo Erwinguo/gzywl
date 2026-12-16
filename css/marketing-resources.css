@@ -36,6 +36,10 @@
    filter: brightness(0) invert(1);
 }
 
+.marketing-logo-filters {
+   position: absolute;
+}
+
 @media (hover: hover) {
    .marketing-resource:hover .icon {
       animation: marketing-resource-pulse 1s infinite;
@@ -43,6 +47,10 @@
 
    .marketing-resource:hover .icon img {
       filter: none;
+   }
+
+   .marketing-resource:hover .icon .marketing-logo-accent {
+      filter: url(#marketing-logo-yellow-to-purple);
    }
 }
 

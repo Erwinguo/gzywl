@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="128x128" href="/images/nautilus-icon.png">
     <link rel="stylesheet" href="css/plugins.css">
    <link rel="stylesheet" href="css/style.css?v=20260901-2">
-   <link rel="stylesheet" href="css/marketing-resources.css?v=20261216-3">
+   <link rel="stylesheet" href="css/marketing-resources.css?v=20261216-4">
    <link rel="stylesheet" href="css/contact.css">
     <link rel="stylesheet" href="css/yellow.css">
 <link rel="stylesheet" href="/css/footer-share.css?v=20261216">
@@ -176,7 +176,7 @@
          </div>
          <div class="resources-item marketing-resource wow fadeInUp" data-wow-delay="350ms">
             <span class="icon" aria-hidden="true">
-               <img src="images/resources/marketing-pugongying.png" alt="">
+               <img class="marketing-logo-accent" src="images/resources/marketing-pugongying.png" alt="">
             </span>
             <div>
                <h4>小红书与蒲公英营销</h4>
@@ -186,7 +186,7 @@
          </div>
          <div class="resources-item marketing-resource wow fadeInUp" data-wow-delay="400ms">
             <span class="icon" aria-hidden="true">
-               <img src="images/resources/marketing-social-amplification.png" alt="">
+               <img class="marketing-logo-accent" src="images/resources/marketing-social-amplification.png" alt="">
             </span>
             <div>
                <h4>社交推流增效</h4>
@@ -206,6 +206,19 @@
          </div>
          <img class="marketing-resources-illustration" src="images/resources.png" alt="">
       </div>
+      <svg class="marketing-logo-filters" width="0" height="0" aria-hidden="true" focusable="false">
+         <defs>
+            <filter id="marketing-logo-yellow-to-purple" color-interpolation-filters="sRGB">
+               <!-- Yellow is warm and has more green than the orange areas. -->
+               <feColorMatrix in="SourceGraphic" result="warm" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  8 0 -8 0 -1.5"/>
+               <feColorMatrix in="SourceGraphic" result="yellow" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -6.6 12 -4.2 0 0.4"/>
+               <feComposite in="warm" in2="yellow" operator="in" result="yellowMask"/>
+               <feFlood flood-color="#7139b8" result="purple"/>
+               <feComposite in="purple" in2="yellowMask" operator="in" result="purpleAccent"/>
+               <feComposite in="purpleAccent" in2="SourceGraphic" operator="atop"/>
+            </filter>
+         </defs>
+      </svg>
    	</div>
 </section>
 <!--营销资源 ends-->  

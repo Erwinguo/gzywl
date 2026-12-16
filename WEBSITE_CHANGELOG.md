@@ -4,6 +4,8 @@
 
 ## 2026-12-16
 
+- **提高蒲公英和社交推流徽标的悬停对比度。** `index.html` 和 `css/marketing-resources.css` 将这两个 Logo 悬停时的黄色部分改为深紫，保留原图的橙、蓝色和默认白色。本地完成，待发布。已在浏览器验证悬停，并逐像素核对黄色圆底与原有橙、蓝色。
+
 - **将 B 站徽标简化为小电视 Logo。** `index.html` 移除徽标内的花火字标，`css/marketing-resources.css` 让小电视沿用标准徽标尺寸，移除未再使用的 `images/resources/marketing-bilibili-huahuo.png`。本地完成，待发布。已在浏览器确认只显示小电视，并验证白色默认状态、悬停原色及触屏显示。
 
 - **更新首页「营销资源」Logo 的悬停状态。** `css/marketing-resources.css` 将七张 Logo 默认显示为白色，鼠标悬停时恢复原色，保留黄色圆底和圆环动画。`index.html` 更新该样式表的缓存版本。本地完成，待发布。已在浏览器验证悬停、移开、触屏和减少动态效果设置。
