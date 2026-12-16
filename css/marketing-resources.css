@@ -1,0 +1,117 @@
+.marketing-resources-grid {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) minmax(180px, 26%) minmax(0, 1fr);
+   gap: 32px 36px;
+   margin-top: 55px;
+}
+
+.marketing-resource {
+   display: flex;
+   align-items: flex-start;
+   gap: 15px;
+   min-width: 0;
+}
+
+.marketing-resource:nth-child(odd) {
+   flex-direction: row-reverse;
+   text-align: right;
+}
+
+.marketing-resource .icon {
+   display: flex;
+   flex: 0 0 90px;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   background: #f8b62b;
+   line-height: 1;
+}
+
+.marketing-resource .icon img {
+   display: block;
+   position: relative;
+   width: 66px;
+   height: 66px;
+   object-fit: contain;
+   filter: drop-shadow(0 0 1px #fff);
+}
+
+.marketing-resource .icon--paired img {
+   width: 43px;
+   height: 43px;
+   margin-top: -3px;
+}
+
+.marketing-resource .icon--paired img + img {
+   width: 68px;
+   height: 17px;
+   object-fit: cover;
+   margin-top: 0;
+}
+
+.marketing-resource:hover .icon {
+   animation: marketing-resource-pulse 1s infinite;
+}
+
+@keyframes marketing-resource-pulse {
+   from { box-shadow: 0 0 0 0 rgba(248, 182, 43, .65); }
+   to { box-shadow: 0 0 0 12px rgba(248, 182, 43, 0); }
+}
+
+.marketing-resource h4 {
+   margin-bottom: 6px;
+}
+
+.marketing-resource-tagline {
+   color: #8b5500;
+   font-weight: 700;
+   margin-bottom: 4px;
+}
+
+.marketing-resource p {
+   font-size: .875rem;
+   line-height: 1.65;
+}
+
+.marketing-resource p:last-child {
+   margin-bottom: 0;
+}
+
+.marketing-resources-illustration {
+   grid-column: 2;
+   grid-row: 1 / span 3;
+   align-self: center;
+   justify-self: center;
+   width: min(100%, 290px);
+}
+
+@media (max-width: 991px) {
+   .marketing-resources-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 28px;
+   }
+
+   .marketing-resource:nth-child(odd) {
+      flex-direction: row;
+      text-align: left;
+   }
+
+   .marketing-resources-illustration {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      width: 155px;
+   }
+}
+
+@media (max-width: 575px) {
+   .marketing-resources-grid {
+      grid-template-columns: minmax(0, 1fr);
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .marketing-resource:hover .icon {
+      animation: none;
+   }
+}
