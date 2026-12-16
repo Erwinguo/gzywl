@@ -74,6 +74,10 @@
    line-height: 1.65;
 }
 
+.marketing-resource-description--wechat {
+   letter-spacing: -.02em;
+}
+
 .marketing-resource p:last-child {
    margin-bottom: 0;
 }
