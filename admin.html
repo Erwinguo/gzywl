@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>小螺互动管理后台</title><link rel="stylesheet" href="css/admin.css">
+  <title>小螺互动管理后台</title><link rel="stylesheet" href="css/admin.css?v=20261221-messages">
 </head>
 <body><main class="admin-shell">
   <section id="login_view" class="panel login-panel">
@@ -22,4 +22,4 @@
     <section id="messages_page" class="admin-page" hidden><div class="section-head"><div><h2>网站留言</h2><p class="muted">查看客户通过官网联系表单提交的内容</p></div><button id="messages_refresh" class="secondary">刷新</button></div><p id="messages_status" class="status"></p><div id="messages" class="message-list"></div></section>
     <section id="account_page" class="admin-page" hidden><div class="panel account-panel"><h2>修改登录账号</h2><p class="muted">用户名和密码修改后立即生效，其他已登录设备会退出。</p><form id="account_form"><label>新用户名<input id="new_username" autocomplete="username" required></label><label>当前密码<input id="current_password" type="password" autocomplete="current-password" required></label><label>新密码<input id="new_password" type="password" minlength="10" autocomplete="new-password" required></label><label>确认新密码<input id="confirm_password" type="password" minlength="10" autocomplete="new-password" required></label><button type="submit">保存修改</button><p id="account_status" class="status"></p></form></div></section>
   </section>
-</main><script src="js/admin.js"></script></body></html>
+</main><script src="js/admin.js?v=20261221-messages"></script></body></html>

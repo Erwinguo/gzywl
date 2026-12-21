@@ -26,6 +26,20 @@ function randomId() {
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(MESSAGE_FILE)) fs.writeFileSync(MESSAGE_FILE, '[]', 'utf8');
 
+function readMessages() {
+  return JSON.parse(fs.readFileSync(MESSAGE_FILE, 'utf8'));
+}
+
+function saveMessages(messages) {
+  const temporary = `${MESSAGE_FILE}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(messages, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(temporary, MESSAGE_FILE);
+  } finally {
+    if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+  }
+}
+
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -129,6 +143,10 @@ function serveFile(req, res) {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const relative = urlPath === '/' ? '/index.html' : urlPath;
   const file = path.resolve(ROOT, `.${relative}`);
+  const fromData = path.relative(DATA_DIR, file);
+  if (!fromData || (!path.isAbsolute(fromData) && fromData !== '..' && !fromData.startsWith('..' + path.sep))) {
+    return json(res, 404, { error: 'Not found' });
+  }
   if (file === path.join(ROOT, 'wechat-share.js')) return json(res, 404, { error: 'Not found' });
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return json(res, 404, { error: 'Not found' });
   const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm' };
@@ -168,8 +186,20 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/api/admin/session') { json(res, 200, { authenticated: isAdmin(req) }); return; }
     if (req.method === 'GET' && req.url === '/api/admin/messages') {
       if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
-      const messages = JSON.parse(fs.readFileSync(MESSAGE_FILE, 'utf8')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const messages = readMessages().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       json(res, 200, { messages }); return;
+    }
+    if (req.method === 'DELETE' && req.url.startsWith('/api/admin/messages?')) {
+      if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
+      if (req.headers['x-requested-with'] !== 'message-manager') return json(res, 403, { error: '请求校验失败。' });
+      const id = new URL(req.url, 'http://localhost').searchParams.get('id');
+      if (!id || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return json(res, 400, { error: '留言编号无效。' });
+      const messages = readMessages();
+      const index = messages.findIndex(message => message.id === id);
+      if (index === -1) return json(res, 404, { error: '这条留言已不存在，请刷新列表。' });
+      messages.splice(index, 1);
+      saveMessages(messages);
+      json(res, 200, { success: true, messages: messages.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }); return;
     }
     if (req.method === 'GET' && req.url === '/api/admin/account') {
       if (!isAdmin(req)) return json(res, 401, { error: '请先登录。' });
@@ -232,9 +262,9 @@ const server = http.createServer(async (req, res) => {
       const [id, signature] = body.captcha_token.split('.'); const challenge = captchas.get(id);
       if (!challenge || challenge.expires < Date.now() || !crypto.timingSafeEqual(Buffer.from(signature || ''), Buffer.from(makeToken(id, challenge.answer))) || body.captcha.trim() !== challenge.answer) return json(res, 400, { error: '验证码错误，请重试。' });
       captchas.delete(id); lastSubmit.set(ip, Date.now());
-      const messages = JSON.parse(fs.readFileSync(MESSAGE_FILE, 'utf8'));
+      const messages = readMessages();
       messages.push({ id: randomId(), createdAt: new Date().toISOString(), firstName: body.first_name.trim().slice(0, 80), lastName: body.last_name.trim().slice(0, 80), email: body.email.trim().slice(0, 160), phone: (body.phone || '').trim().slice(0, 40), message: body.message.trim().slice(0, 2000) });
-      fs.writeFileSync(MESSAGE_FILE, JSON.stringify(messages, null, 2), 'utf8');
+      saveMessages(messages);
       json(res, 201, { success: true }); return;
     }
     if (req.method === 'GET') return serveFile(req, res);

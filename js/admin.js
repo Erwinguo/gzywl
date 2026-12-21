@@ -3,6 +3,7 @@
   var loginStatus = document.getElementById('login_status'), managerStatus = document.getElementById('manager_status');
   var form = document.getElementById('login_form'), loginButton = form.querySelector('button'), grid = document.getElementById('image_grid');
   var images = [], selected = new Set();
+  var deletingMessage = false, messageLoadVersion = 0;
   function escapeHtml(value) { return String(value || '').replace(/[&<>'"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]); }); }
   function formatSize(bytes) { if (!bytes) return '0 B'; var units = ['B','KB','MB','GB'], i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 3); return (bytes / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + units[i]; }
   function formatDate(value) { return new Date(value).toLocaleString('zh-CN', { hour12: false }); }
@@ -37,13 +38,58 @@
     if (!messages.length) { box.innerHTML = '<div class="empty">暂时还没有网站留言</div>'; return; }
     box.innerHTML = messages.map(function (item) {
       var name = escapeHtml((item.firstName || '') + ' ' + (item.lastName || ''));
-      return '<article class="message-card"><div class="message-meta"><span>' + formatDate(item.createdAt) + '</span><span>' + name + '</span></div><h3><a href="mailto:' + encodeURIComponent(item.email) + '">' + escapeHtml(item.email) + '</a></h3>' + (item.phone ? '<p>电话：' + escapeHtml(item.phone) + '</p>' : '') + '<div class="message-text">' + escapeHtml(item.message) + '</div></article>';
+      var deleteButton = item.id ? '<button type="button" class="danger message-delete" data-message-id="' + escapeHtml(item.id) + '" aria-label="删除来自 ' + escapeHtml(item.email) + ' 的留言">删除</button>' : '';
+      return '<article class="message-card"><div class="message-meta"><span>' + formatDate(item.createdAt) + '</span><span>' + name + '</span></div><h3><a href="mailto:' + encodeURIComponent(item.email) + '">' + escapeHtml(item.email) + '</a></h3>' + (item.phone ? '<p>电话：' + escapeHtml(item.phone) + '</p>' : '') + '<div class="message-text">' + escapeHtml(item.message) + '</div>' + deleteButton + '</article>';
     }).join('');
   }
   function loadMessages() {
-    var status = document.getElementById('messages_status'); status.textContent = '正在读取留言…';
-    return fetch('/api/admin/messages', { cache: 'no-store' }).then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || '读取失败'); return data; }); }).then(function (data) { renderMessages(data.messages); status.textContent = ''; }).catch(function (error) { status.textContent = error.message; });
+    if (deletingMessage) return;
+    var version = ++messageLoadVersion;
+    var status = document.getElementById('messages_status');
+    status.classList.remove('success');
+    status.textContent = '正在读取留言…';
+    return fetch('/api/admin/messages', { cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || '读取失败'); return data; });
+    }).then(function (data) {
+      if (version !== messageLoadVersion) return;
+      renderMessages(data.messages);
+      status.textContent = '';
+    }).catch(function (error) { if (version === messageLoadVersion) status.textContent = error.message; });
   }
+  document.getElementById('messages').addEventListener('click', async function (event) {
+    var button = event.target.closest('.message-delete');
+    if (!button || deletingMessage || !confirm('确定永久删除这条留言吗？删除后无法撤销。')) return;
+    var status = document.getElementById('messages_status');
+    var refresh = document.getElementById('messages_refresh');
+    var buttons = this.querySelectorAll('.message-delete');
+    deletingMessage = true;
+    messageLoadVersion++;
+    buttons.forEach(function (item) { item.disabled = true; });
+    refresh.disabled = true;
+    status.classList.remove('success');
+    status.textContent = '正在删除留言…';
+    try {
+      var response = await fetch('/api/admin/messages?id=' + encodeURIComponent(button.dataset.messageId), {
+        method: 'DELETE',
+        headers: { 'X-Requested-With': 'message-manager' }
+      });
+      var data = await response.json();
+      if (!response.ok) {
+        status.textContent = data.error || '删除失败，请重试。';
+        return;
+      }
+      renderMessages(data.messages);
+      status.classList.add('success');
+      status.textContent = '留言已删除。';
+    } catch (_) {
+      status.textContent = '未能确认删除结果，请刷新留言列表。';
+    } finally {
+      deletingMessage = false;
+      buttons.forEach(function (item) { item.disabled = false; });
+      refresh.disabled = false;
+      if (!button.isConnected) refresh.focus();
+    }
+  });
   function loadAccount() {
     return fetch('/api/admin/account', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) { if (data.username) document.getElementById('new_username').value = data.username; });
   }
