@@ -459,7 +459,15 @@
                <li><a class="website-share-link" href="https://connect.qq.com/widget/shareqq/index.html?url=https%3A%2F%2Fwww.gzywl.cn%2F&amp;title=%E6%AC%A2%E8%BF%8E%E8%8E%85%E4%B8%B4%E9%B9%A6%E9%B9%89%E8%9E%BA&amp;desc=%E8%B4%B5%E5%B7%9E%E9%B9%A6%E9%B9%89%E8%9E%BA%E6%96%87%E5%8C%96%E4%BC%A0%E6%92%AD%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8&amp;pics=https%3A%2F%2Fwww.gzywl.cn%2Fimages%2Fnautilus-share.png" target="_blank" rel="noopener noreferrer" aria-label="分享到QQ" title="分享到QQ"><i class="fa fa-qq" aria-hidden="true"></i><span class="website-share-label">QQ</span></a></li>
                <li><a class="website-share-link" href="mailto:admin@gzywl.cn" aria-label="邮件联系 admin@gzywl.cn" title="邮件联系 admin@gzywl.cn"><i class="fa fa-envelope-o" aria-hidden="true"></i><span class="website-share-label">邮件</span></a></li>
             </ul>
-            <p class="copyrights wow fadeInUp" data-wow-delay="350ms"> &copy; 2026 gzywl.cn </p>
+            <p class="copyrights wow fadeInUp" data-wow-delay="350ms"> &copy; <span id="copyright-year"></span> gzywl.cn </p>
+            <script>
+               (function updateCopyrightYear() {
+                  const now = new Date();
+                  document.getElementById('copyright-year').textContent = now.getFullYear();
+                  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                  setTimeout(updateCopyrightYear, midnight - now);
+               })();
+            </script>
             <p><a href="http://beian.miit.gov.cn" target="_blank">黔ICP备18012360号-1</a></p>
          </div>
       </div>
