@@ -133,7 +133,7 @@ function renderPagePreview() {
   for(const id of ['preview-direct-top','preview-direct-bottom','preview-direct-modal'])$('#'+id).hidden=!direct;
   $('#preview-direct-top').innerHTML='<span>小螺生活</span><button type="button" disabled>'+escape(f.elements.top_button_text.value)+'</button>';
   $('#preview-direct-bottom').innerHTML='<button type="button" disabled>'+escape(f.elements.bottom_button_text.value)+'</button>';
-  $('#preview-direct-modal').innerHTML='<div class="preview-auth-card"><small>小螺生活</small><h3>授权手机号</h3><p>授权手机号，获取详情与咨询服务。</p><small>'+escape(f.elements.consent.value)+'</small><div><span>暂不授权</span><b>'+escape(f.elements.auth_button_text.value)+'<small>授权手机号</small></b></div></div>';
+  $('#preview-direct-modal').innerHTML='<div class="preview-auth-card"><div class="preview-auth-body"><h3><span class="preview-auth-shield" aria-hidden="true"></span>授权手机号</h3><p>为了更好的服务体验，请授权手机号</p></div><div class="preview-auth-actions"><span>暂不授权</span><b>'+escape(f.elements.auth_button_text.value)+'</b></div></div>';
   $('#preview-caption').textContent=direct ? '直接授权版 · 主图公开展示，微信授权成功后移除浮层；内容图仍受授权保护。' : '小螺生活版 · 内容图由后端校验授权后提供。';
   const header = currentTenant.images.find(i=>i.slot===0);
   $('#preview-header').innerHTML = header?`<img src="${basePath}/api/media/${header.id}" alt="头部图预览">`:'上传头部图后在此预览';
