@@ -44,7 +44,7 @@ async function main(){
   fs.writeFileSync(path.join(out,'live-tkyh-dual-entry-check.json'),JSON.stringify(routes,null,2));
   await page.locator('#edit-dialog .close').first().click();
   await page.locator('#logout').click();await page.locator('#login').waitFor({state:'visible'});
-  assert.deepEqual(errors,[]);console.log('LIVE_CONFIG_OK: tkyh classic and direct configs both 200, two independent paths and QR choices, admin login and mobile preview; no customer changes saved.');
+  assert.deepEqual(errors,[]);console.log('LIVE_CONFIG_OK: one page selector and matching QR entry, tkyh classic/direct configs both 200, admin login and mobile preview; no customer changes saved.');
  }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});
