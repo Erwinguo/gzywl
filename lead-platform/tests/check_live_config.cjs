@@ -21,6 +21,9 @@ async function main(){
   await page.locator('#edit-form [name=page_variant]').selectOption('direct');
   await page.locator('#direct-settings').waitFor({state:'visible'});
   for(const field of ['top_button_text','bottom_button_text','materials_button_text','auth_button_text','consult_phone'])assert.equal(await page.locator('#edit-form [name='+field+']').count(),1);
+  assert.notEqual(await page.locator('#entry-path').textContent(),await page.locator('#direct-entry-path').textContent());
+  assert.match(await page.locator('#direct-entry-path').textContent(),/^pages\/direct\/index\?tenant=/);
+  assert.equal(await page.locator('#qr-page-variant option').count(),2);
   assert.equal(await page.locator('#preview-direct-modal').isVisible(),true);
   const out=path.join(root,'storage/deploy');fs.mkdirSync(out,{recursive:true});
   await page.locator('.preview-auth-card').screenshot({path:path.join(out,'live-auth-dialog-reference.png')});
@@ -32,9 +35,15 @@ async function main(){
   await page.locator('[data-edit]').first().click();
   await page.locator('#edit-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#edit-form [name=page_variant]').inputValue(),savedVariant,'preview must not save customer changes');
+  const routes=await page.evaluate(async()=>Promise.all(['classic','direct'].map(async variant=>{
+   const response=await fetch('/leads/api/mini/page?tenant=tkyh&variant='+variant),config=await response.json();
+   return {status:response.status,slug:config.slug,variant:config.page_variant};
+  })));
+  assert.deepEqual(routes,[{status:200,slug:'tkyh',variant:'classic'},{status:200,slug:'tkyh',variant:'direct'}]);
+  fs.writeFileSync(path.join(out,'live-tkyh-dual-entry-check.json'),JSON.stringify(routes,null,2));
   await page.locator('#edit-dialog .close').first().click();
   await page.locator('#logout').click();await page.locator('#login').waitFor({state:'visible'});
-  assert.deepEqual(errors,[]);console.log('LIVE_CONFIG_OK: admin login, two variants, all configurable controls, preview, mobile layout; no customer changes saved.');
+  assert.deepEqual(errors,[]);console.log('LIVE_CONFIG_OK: tkyh classic and direct configs both 200, two independent paths and QR choices, admin login and mobile preview; no customer changes saved.');
  }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});
