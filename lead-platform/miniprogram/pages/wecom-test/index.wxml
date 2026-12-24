@@ -1,0 +1,12 @@
+<view class="page">
+ <view class="tag">小螺互动 · 内部测试</view>
+ <view class="title">添加郭亮的企业微信</view>
+ <view class="intro">点击按钮打开名片，长按二维码，查看是否出现识别并添加联系人的入口。</view>
+ <button type="primary" bindtap="preview">打开企微名片</button>
+ <view class="hint">也可以直接长按下方名片中的二维码</view>
+ <image class="card" src="{{card}}" mode="widthFix" show-menu-by-longpress="{{true}}" binderror="imageError" />
+ <view wx:if="{{failed}}" class="error">名片加载失败，请退出后重新扫码。</view>
+ <button class="save" bindtap="save">无法识别？保存名片到相册</button>
+ <view class="intro">保存后：微信 → 扫一扫 → 相册 → 选择名片。添加好友仍由你确认。若已是好友，可能直接显示发消息。</view>
+ <view class="privacy">本页不调用微信登录、手机号或定位接口，不向业务后台发送用户数据。保存图片仅在你点击时请求相册权限。</view>
+</view>

@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/index/index",
+    "pages/branches/index",
+    "pages/wecom-test/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "小螺互动",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7f5"
+  },
+  "__usePrivacyCheck__": true,
+  "style": "v2",
+  "permission": {
+    "scope.userFuzzyLocation": {
+      "desc": "用于根据大致位置推荐服务网点，不上传或保存位置"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getFuzzyLocation"
+  ]
+}
