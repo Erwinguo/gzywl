@@ -23,6 +23,7 @@ async function main(){
   for(const field of ['top_button_text','bottom_button_text','materials_button_text','auth_button_text','consult_phone'])assert.equal(await page.locator('#edit-form [name='+field+']').count(),1);
   assert.equal(await page.locator('#preview-direct-modal').isVisible(),true);
   const out=path.join(root,'storage/deploy');fs.mkdirSync(out,{recursive:true});
+  await page.locator('.preview-auth-card').screenshot({path:path.join(out,'live-auth-dialog-reference.png')});
   await page.screenshot({path:path.join(out,'live-direct-config-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
