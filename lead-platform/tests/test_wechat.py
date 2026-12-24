@@ -41,10 +41,11 @@ class WeChatTest(unittest.TestCase):
 
     def test_qrcode_scene_and_stable_token_cache(self):
         image = b'\x89PNG\r\n\x1a\ntest'
-        with patch('backend.wechat.urlopen', side_effect=[Response({'access_token':'safe-token','expires_in':7200}), Response(image), Response(image)]) as send:
+        with patch('backend.wechat.urlopen', side_effect=[Response({'access_token':'safe-token','expires_in':7200}), Response(image), Response(image), Response(image)]) as send:
             self.assertEqual(self.wx.qrcode('a'*24, 'develop'), image)
             self.assertEqual(self.wx.qrcode('a'*24, 'release'), image)
-            self.assertEqual(send.call_count, 3)
+            self.assertEqual(self.wx.qrcode('a'*24, 'release', 'direct'), image)
+            self.assertEqual(send.call_count, 4)
             token_request = json.loads(send.call_args_list[0].args[0].data)
             self.assertFalse(token_request['force_refresh'])
             first = json.loads(send.call_args_list[1].args[0].data)
@@ -52,6 +53,11 @@ class WeChatTest(unittest.TestCase):
             self.assertEqual(first['scene'], 'r='+'a'*24+'&s=qr')
             self.assertFalse(first['check_path'])
             self.assertTrue(json.loads(send.call_args_list[2].args[0].data)['check_path'])
+            self.assertEqual(first['page'],'pages/index/index')
+            direct = json.loads(send.call_args_list[3].args[0].data)
+            self.assertEqual(direct['page'],'pages/direct/index')
+            self.assertEqual(direct['scene'],first['scene'],'both codes address the same customer')
+            self.assertTrue(direct['check_path'])
 
     def test_expired_token_retried_once_but_phone_code_errors_not_retried(self):
         self.wx.cached = ('old', time.time()+1000)

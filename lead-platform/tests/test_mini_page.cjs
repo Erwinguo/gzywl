@@ -47,12 +47,15 @@ function page(options={}) {
       request.success({statusCode:200,data});return {abort(){}};
     }
   };
-  delete require.cache[require.resolve(filename)];require(filename);
+  const selected=options.routeVariant==='direct' || options.config && options.config.page_variant==='direct' && !options.forceClassic ? path.join(path.dirname(filename),'../direct/index.js') : filename;
+  delete require.cache[require.resolve(selected)];require(selected);
   return Object.assign({},definition,{data:JSON.parse(JSON.stringify(definition.data)),setData(value,callback){Object.assign(this.data,value);if(callback)callback();}});
 }
 async function run(){
   let direct=page({config:{page_variant:'direct',top_button_text:'获取报价',materials_button_text:'获取全部资料'},emptyContent:true});
   direct.onLoad({tenant:'direct-customer'});await flush();
+  assert.match(calls[0].url,/variant=direct/);
+  assert.match(direct.onShareAppMessage().path,/^\/pages\/direct\/index\?tenant=/,'direct shares keep the direct entry');
   assert.equal(direct.data.authModal,true);assert.equal(direct.data.topButtonText,'获取报价');
   assert.equal(direct.data.phoneAuthorized,false);assert.equal(calls.filter(c=>c.url.includes('/authorize')).length,0);
   direct.dismissAuth();assert.equal(direct.data.authModal,false);direct.retry();await flush();assert.equal(direct.data.authModal,false);
@@ -79,7 +82,14 @@ async function run(){
   await direct.authorizeForCall({detail:{code:'native-confirmation'}});assert.equal(direct.data.phoneAuthorized,true);assert.deepEqual(dialed,['085112345678']);
   direct=page({config:{page_variant:'direct',consult_phone:'0851-12345678'}});direct.onLoad({tenant:'direct-customer'});await flush();
   direct.authorizeForCall({detail:{errMsg:'getPhoneNumber:fail no permission'}});assert.deepEqual(dialed,[],'a platform error is not user rejection');
-  let p=page();assert.equal(p.data.loading,false,'initial state must allow recovery even before onLoad');
+  let p=page({config:{page_variant:'direct'},forceClassic:true});p.onLoad({tenant:'same-customer'});await flush();
+  assert.equal(p.data.pageVariant,'classic','the original route ignores the saved preview preference');
+  assert.equal(p.data.authModal,false);assert.match(calls[0].url,/variant=classic/);
+  assert.match(p.onShareAppMessage().path,/^\/pages\/index\/index\?tenant=/);
+  p=page({routeVariant:'direct',config:{page_variant:'classic'}});p.onLoad({tenant:'same-customer'});await flush();
+  assert.equal(p.data.pageVariant,'direct','the direct route ignores the saved original preview preference');
+  assert.equal(p.data.authModal,true);assert.match(calls[0].url,/variant=direct/);
+  p=page();assert.equal(p.data.loading,false,'initial state must allow recovery even before onLoad');
   assert.equal(visibleState(p.data),'error','initial recovery UI must actually be visible');
   p.onLoad({tenant:'nautilus-test'});await flush();
   assert.equal(p.data.loading,false);assert.equal(p.data.token,'visitor');assert.equal(p.data.build,productionPackage ? productionVersion : '0.3.1');

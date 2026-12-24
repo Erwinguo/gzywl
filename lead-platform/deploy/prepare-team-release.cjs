@@ -1,8 +1,8 @@
 // A team test package opens the existing test campaign without requiring launch parameters.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),source=path.join(root,'miniprogram');
-const pages=['pages/index/index'];
-const files=['project.config.json','utils/request.js',...['js','json','wxml','wxss'].map(ext=>'pages/index/index.'+ext)];
+const pages=['pages/index/index','pages/direct/index'];
+const files=['project.config.json','utils/request.js','utils/lead-page.js',...pages.flatMap(page=>['js','json','wxml','wxss'].map(ext=>page+'.'+ext))];
 function prepare(){
   const appSource="App({globalData:{apiBase:'https://gzywl.cn/leads',teamTest:true,teamTenant:'nautilus-test'}});\n";
   const app=JSON.parse(fs.readFileSync(path.join(source,'app.json'),'utf8'));

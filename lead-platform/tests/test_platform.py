@@ -18,8 +18,9 @@ PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 
 
 class FakeWeChat:
-    def qrcode(self, tenant_id, version):
+    def qrcode(self, tenant_id, version, page_variant='classic'):
         self.last_qrcode = (tenant_id, version)
+        self.last_qrcode_variant = page_variant
         return PNG
 
     def login(self, code):

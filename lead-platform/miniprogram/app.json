@@ -2,6 +2,7 @@
   "pages": [
     "pages/home/index",
     "pages/index/index",
+    "pages/direct/index",
     "pages/branches/index",
     "pages/wecom-test/index"
   ],

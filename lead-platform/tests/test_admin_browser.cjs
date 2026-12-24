@@ -46,7 +46,15 @@ async function main(){
     await page.locator('#generate-qr').click();await page.locator('#tenant-qr').waitFor({state:'visible'});
     assert.match(await page.locator('#tenant-qr-label').textContent(),/开发测试码/);
     const download=page.waitForEvent('download');await page.locator('#download-qr').click();
-    assert.equal((await download).suggestedFilename(),'browser-qa-develop.png');
+    assert.equal((await download).suggestedFilename(),'browser-qa-classic-develop.png');
+    assert.equal(await page.locator('#entry-path').textContent(),'pages/index/index?tenant=browser-qa&source=wechat-ad');
+    assert.equal(await page.locator('#direct-entry-path').textContent(),'pages/direct/index?tenant=browser-qa&source=wechat-ad');
+    await page.locator('#qr-page-variant').selectOption('direct');
+    assert.equal(await page.locator('#tenant-qr').isVisible(),false);
+    await page.locator('#generate-qr').click();await page.locator('#tenant-qr').waitFor({state:'visible'});
+    assert.match(await page.locator('#tenant-qr-label').textContent(),/直接授权版/);
+    const directDownload=page.waitForEvent('download');await page.locator('#download-qr').click();
+    assert.equal((await directDownload).suggestedFilename(),'browser-qa-direct-develop.png');
     const output=path.join(root,'storage/deploy/browser-qa');fs.mkdirSync(output,{recursive:true});
     await page.locator('#edit-form [name=page_variant]').selectOption('direct');
     await page.locator('#direct-settings').waitFor({state:'visible'});
@@ -65,6 +73,10 @@ async function main(){
     assert.equal(await page.locator('#edit-form [name=consult_phone]').inputValue(),'0851-12345678');
     const publicConfig=await page.evaluate(async()=>await (await fetch('/api/mini/page?tenant=browser-qa')).json());
     assert.equal(publicConfig.page_variant,'direct');assert.equal(publicConfig.bottom_button_text,'预约参观');
+    const bothRoutes=await page.evaluate(async()=>Promise.all(['classic','direct'].map(async variant=>{
+      const response=await fetch('/api/mini/page?tenant=browser-qa&variant='+variant);return {status:response.status,...await response.json()};
+    })));
+    assert.deepEqual(bothRoutes.map(route=>[route.status,route.slug,route.page_variant]),[[200,'browser-qa','classic'],[200,'browser-qa','direct']]);
     await page.screenshot({path:path.join(output,'direct-config-desktop.png'),fullPage:true});
     await page.locator('#edit-form [name=page_variant]').selectOption('classic');
     assert.equal(await page.locator('#preview-lock').isVisible(),true);

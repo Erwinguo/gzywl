@@ -333,12 +333,18 @@ def handler(app):
                 version = data.get('version', 'develop')
                 if version not in ('develop', 'trial', 'release'):
                     raise AppError('小程序码版本不正确')
+                variant = data.get('page_variant', 'classic')
+                if variant not in ('classic', 'direct'):
+                    raise AppError('请选择原版或直接授权版入口')
+                if variant == 'classic' and not db.execute('SELECT 1 FROM media WHERE tenant_id=? AND slot=1', (tenant_id,)).fetchone():
+                    raise AppError('原版入口需要先上传第一张内容图')
                 app.limit(('qrcode', account['id']), 6, 300)
-                image = app.wx.qrcode(tenant_id, version)
+                image = app.wx.qrcode(tenant_id, version, variant)
                 mime = 'image/png' if image.startswith(b'\x89PNG') else 'image/jpeg'
                 app.store.audit(db, account['id'], 'qrcode_' + version, tenant_id)
+                suffix = '-' + variant if 'page_variant' in data else ''
                 return self.send(200, image, mime,
-                                 {'Content-Disposition': f'attachment; filename="{tenant["slug"]}-{version}.png"'})
+                                 {'Content-Disposition': f'attachment; filename="{tenant["slug"]}{suffix}-{version}.png"'})
             match = re.fullmatch(r'/api/tenants/([a-f0-9]{24})(/images)?', path)
             if match:
                 tenant_id = match[1]
@@ -355,7 +361,7 @@ def handler(app):
                     name, title, consent = text(data, 'name', 80), text(data, 'title', 100), text(data, 'consent', 500)
                     settings = {**self.page_settings(db, tenant_id), **{key:data[key] for key in ('page_variant','top_button_text','bottom_button_text','auth_button_text','materials_button_text','consult_phone') if key in data}}
                     if settings['page_variant'] not in ('classic', 'direct'):
-                        raise AppError('请选择小螺生活版或直接授权版')
+                        raise AppError('请选择原版或直接授权版预览')
                     for key in ('top_button_text','bottom_button_text','auth_button_text','materials_button_text'):
                         settings[key] = text(settings, key, 24 if key != 'auth_button_text' else 16)
                     settings['consult_phone'] = text(settings, 'consult_phone', 24, 0)
@@ -365,9 +371,8 @@ def handler(app):
                     if type(active) is not bool:
                         raise AppError('请设置正确的启用状态')
                     slots = {row[0] for row in db.execute('SELECT slot FROM media WHERE tenant_id=?', (tenant_id,))}
-                    required = {0} if settings['page_variant'] == 'direct' else {0, 1}
-                    if active and not required.issubset(slots):
-                        raise AppError('直接授权版启用前请上传页面主图' if settings['page_variant'] == 'direct' else '启用前请至少上传头部图和第一张内容图')
+                    if active and 0 not in slots:
+                        raise AppError('启用前请至少上传页面主图；原版入口还需第一张内容图')
                     db.execute('UPDATE tenants SET name=?,title=?,consent=?,active=? WHERE id=?', (name, title, consent, int(active), tenant_id))
                     db.execute('''INSERT INTO tenant_pages VALUES(?,?,?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET
                         page_variant=excluded.page_variant,top_button_text=excluded.top_button_text,
@@ -464,14 +469,22 @@ def handler(app):
 
         def mini(self, db, path, q):
             if path == '/api/mini/page' and self.command == 'GET':
+                variant = q.get('variant')
+                if variant is not None and variant not in ('classic', 'direct'):
+                    raise AppError('页面入口类型不正确')
                 if q.get('ref'):
                     row = db.execute('SELECT * FROM tenants WHERE id=? AND active=1', (q['ref'],)).fetchone()
                 else:
                     row = db.execute('SELECT * FROM tenants WHERE slug=? AND active=1', (q.get('tenant', ''),)).fetchone()
                 if not row:
                     raise AppError('该页面暂未开放', 404)
+                if variant == 'classic' and not db.execute('SELECT 1 FROM media WHERE tenant_id=? AND slot=1', (row['id'],)).fetchone():
+                    raise AppError('原版页面尚未配置内容图，请联系服务方', 404)
                 header = db.execute('SELECT id FROM media WHERE tenant_id=? AND slot=0', (row['id'],)).fetchone()
-                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'header': app.base_path + '/api/media/' + header['id'] if header else '', **self.page_settings(db, row['id'])})
+                settings = self.page_settings(db, row['id'])
+                if variant:
+                    settings['page_variant'] = variant
+                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'header': app.base_path + '/api/media/' + header['id'] if header else '', **settings})
             if path == '/api/mini/login' and self.command == 'POST':
                 app.limit(('wxlogin', self.client_ip), 30)
                 data = self.body()

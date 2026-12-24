@@ -81,9 +81,9 @@ class WeChat:
                     if self.cached and self.cached[0] == token:
                         self.cached = None
 
-    def qrcode(self, tenant_id, version):
+    def qrcode(self, tenant_id, version, page_variant='classic'):
         return self.authorized_call('wxa/getwxacodeunlimit', {
-            'scene': 'r=' + tenant_id + '&s=qr', 'page': 'pages/index/index',
+            'scene': 'r=' + tenant_id + '&s=qr', 'page': 'pages/direct/index' if page_variant == 'direct' else 'pages/index/index',
             'check_path': version == 'release', 'env_version': version, 'width': 430}, binary=True)
 
     def branch_entry_code(self):

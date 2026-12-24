@@ -1,8 +1,8 @@
 // Keep the existing branch homepage and campaign pages; exclude internal contact experiments.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),source=path.join(root,'miniprogram');
-const pages=['pages/branches/index','pages/index/index'];
-const files=['app.js','project.config.json','utils/request.js','utils/branches.js',
+const pages=['pages/branches/index','pages/index/index','pages/direct/index'];
+const files=['app.js','project.config.json','utils/request.js','utils/lead-page.js','utils/branches.js',
   ...pages.flatMap(page=>['js','json','wxml','wxss'].map(ext=>page+'.'+ext))];
 function prepare(){
   const fingerprint=crypto.createHash('sha256');

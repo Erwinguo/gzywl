@@ -108,13 +108,14 @@ async function renderTenants() {
 }
 async function editTenant(id) {
   if(tenantQrUrl) { URL.revokeObjectURL(tenantQrUrl); tenantQrUrl = null; }
-  $('#tenant-qr').hidden = true; $('#qr-version').value = 'develop';
+  $('#tenant-qr').hidden = true; $('#qr-version').value = 'develop'; $('#qr-page-variant').value = 'classic';
   currentTenant = await api('/api/tenants/'+id);
   const f = $('#edit-form'); f.reset(); $('.form-error',f).textContent = '';
   ['name','title','consent','page_variant','top_button_text','bottom_button_text','auth_button_text','materials_button_text','consult_phone'].forEach(k => f.elements[k].value = currentTenant[k]);
   f.elements.active.checked = !!currentTenant.active;
   $('#edit-title').textContent = currentTenant.name; $('#preview-title').textContent = currentTenant.title;
   $('#entry-path').textContent = `pages/index/index?tenant=${currentTenant.slug}&source=wechat-ad`;
+  $('#direct-entry-path').textContent = `pages/direct/index?tenant=${currentTenant.slug}&source=wechat-ad`;
   renderUploads(); $('#edit-dialog').showModal();
 }
 function renderUploads() {
@@ -125,6 +126,8 @@ function renderUploads() {
   renderPagePreview();
 }
 function renderPagePreview() {
+  const slots=new Set(currentTenant.images.map(image=>image.slot));
+  $('#entry-readiness').textContent=slots.has(0) && slots.has(1) ? '两种入口均已配置，线索统一归入本客户。直接授权版需发布小程序 1.2.0 后生效。' : '直接授权版需要主图；原版还需要第一张内容图。两种入口不会因预览切换而改变。';
   const f=$('#edit-form'),direct=f.elements.page_variant.value==='direct';
   $('#direct-settings').hidden=!direct;
   $('#preview-lock').hidden=direct;
@@ -134,7 +137,7 @@ function renderPagePreview() {
   $('#preview-direct-top').innerHTML='<span>小螺生活</span><button type="button" disabled>'+escape(f.elements.top_button_text.value)+'</button>';
   $('#preview-direct-bottom').innerHTML='<button type="button" disabled>'+escape(f.elements.bottom_button_text.value)+'</button>';
   $('#preview-direct-modal').innerHTML='<div class="preview-auth-card"><div class="preview-auth-body"><h3><span class="preview-auth-shield" aria-hidden="true"></span>授权手机号</h3><p>为了更好的服务体验，请授权手机号</p></div><div class="preview-auth-actions"><span>暂不授权</span><b>'+escape(f.elements.auth_button_text.value)+'</b></div></div>';
-  $('#preview-caption').textContent=direct ? '直接授权版 · 主图公开展示，微信授权成功后移除浮层；内容图仍受授权保护。' : '小螺生活版 · 内容图由后端校验授权后提供。';
+  $('#preview-caption').textContent=direct ? '直接授权版 · 主图公开展示，微信授权成功后移除浮层；内容图仍受授权保护。' : '原版（小螺互动）· 内容图由后端校验授权后提供。';
   const header = currentTenant.images.find(i=>i.slot===0);
   $('#preview-header').innerHTML = header?`<img src="${basePath}/api/media/${header.id}" alt="头部图预览">`:'上传头部图后在此预览';
 }
@@ -173,20 +176,22 @@ $('#edit-form').addEventListener('input',()=>{if(currentTenant)renderPagePreview
 $('#edit-form').elements.page_variant.addEventListener('change',()=>{if(currentTenant)renderUploads();});
 $('#edit-form').onsubmit=e=>{e.preventDefault();busy($('button.primary',e.target),async()=>{try{const data=Object.fromEntries(new FormData(e.target));data.active=e.target.elements.active.checked;await api('/api/tenants/'+currentTenant.id,{method:'PATCH',body:JSON.stringify(data)});$('#edit-dialog').close();toast('客户配置已保存');tenants=await api('/api/tenants');$('#tenant-filter').innerHTML='<option value="">全部客户</option>'+tenants.map(t=>`<option value="${t.id}">${escape(t.name)}</option>`).join('');await view(currentView);}catch(err){formError(e.target,err);}});};
 $('#copy-path').onclick=async()=>{try{await navigator.clipboard.writeText($('#entry-path').textContent);toast('入口路径已复制');}catch(e){toast('请选中入口路径后手动复制');}};
+$('#copy-direct-path').onclick=async()=>{try{await navigator.clipboard.writeText($('#direct-entry-path').textContent);toast('直接授权版路径已复制');}catch(e){toast('请选中入口路径后手动复制');}};
+for(const id of ['qr-page-variant','qr-version'])$('#'+id).onchange=()=>{ $('#tenant-qr').hidden=true; if(tenantQrUrl){URL.revokeObjectURL(tenantQrUrl);tenantQrUrl=null;} };
 $('#generate-qr').onclick=()=>busy($('#generate-qr'),async()=>{
-  const tenant = currentTenant, version = $('#qr-version').value;
+  const tenant = currentTenant, version = $('#qr-version').value, variant = $('#qr-page-variant').value;
   if(!tenant.active) { toast('请先保存并启用客户页面，再重新打开配置生成小程序码'); return; }
   try {
     const response=await fetch(basePath+'/api/tenants/'+tenant.id+'/qrcode',{
       method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'LeadPlatform'},
-      body:JSON.stringify({version})});
+      body:JSON.stringify({version,page_variant:variant})});
     if(!response.ok){const error=await response.json();if(response.status===401)showLogin();throw new Error(error.message || '小程序码生成失败');}
     const blob=await response.blob();
-    if(!currentTenant || currentTenant.id!==tenant.id || !$('#edit-dialog').open)return;
+    if(!currentTenant || currentTenant.id!==tenant.id || !$('#edit-dialog').open || $('#qr-version').value!==version || $('#qr-page-variant').value!==variant)return;
     if(tenantQrUrl)URL.revokeObjectURL(tenantQrUrl);
     tenantQrUrl=URL.createObjectURL(blob);$('#tenant-qr-image').src=tenantQrUrl;
-    $('#download-qr').href=tenantQrUrl;$('#download-qr').download=tenant.slug+'-'+version+'.png';
-    $('#tenant-qr-label').textContent=tenant.name+' · '+({develop:'开发测试码',trial:'体验测试码',release:'正式小程序码'})[version];
+    $('#download-qr').href=tenantQrUrl;$('#download-qr').download=tenant.slug+'-'+variant+'-'+version+'.png';
+    $('#tenant-qr-label').textContent=tenant.name+' · '+(variant==='direct' ? '直接授权版' : '原版')+' · '+({develop:'开发测试码',trial:'体验测试码',release:'正式小程序码'})[version];
     $('#tenant-qr').hidden=false;
   }catch(error){toast(error.message);}
 });
