@@ -23,7 +23,8 @@ async function main(){
   for(const field of ['top_button_text','bottom_button_text','materials_button_text','auth_button_text','consult_phone'])assert.equal(await page.locator('#edit-form [name='+field+']').count(),1);
   assert.notEqual(await page.locator('#entry-path').textContent(),await page.locator('#direct-entry-path').textContent());
   assert.match(await page.locator('#direct-entry-path').textContent(),/^pages\/direct\/index\?tenant=/);
-  assert.equal(await page.locator('#qr-page-variant option').count(),2);
+  assert.equal(await page.locator('#qr-page-variant').count(),0);
+  assert.equal(await page.locator('#qr-entry-label').textContent(),'直接授权版');
   assert.equal(await page.locator('#preview-direct-modal').isVisible(),true);
   const out=path.join(root,'storage/deploy');fs.mkdirSync(out,{recursive:true});
   await page.locator('.preview-auth-card').screenshot({path:path.join(out,'live-auth-dialog-reference.png')});

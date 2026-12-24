@@ -49,12 +49,17 @@ async function main(){
     assert.equal((await download).suggestedFilename(),'browser-qa-classic-develop.png');
     assert.equal(await page.locator('#entry-path').textContent(),'pages/index/index?tenant=browser-qa&source=wechat-ad');
     assert.equal(await page.locator('#direct-entry-path').textContent(),'pages/direct/index?tenant=browser-qa&source=wechat-ad');
-    await page.locator('#qr-page-variant').selectOption('direct');
+    assert.equal(await page.locator('#qr-page-variant').count(),0);
+    await page.locator('#edit-form [name=page_variant]').selectOption('direct');
+    assert.equal(await page.locator('#qr-entry-label').textContent(),'直接授权版');
     assert.equal(await page.locator('#tenant-qr').isVisible(),false);
     await page.locator('#generate-qr').click();await page.locator('#tenant-qr').waitFor({state:'visible'});
     assert.match(await page.locator('#tenant-qr-label').textContent(),/直接授权版/);
     const directDownload=page.waitForEvent('download');await page.locator('#download-qr').click();
     assert.equal((await directDownload).suggestedFilename(),'browser-qa-direct-develop.png');
+    await page.locator('#edit-form [name=page_variant]').selectOption('classic');
+    assert.equal(await page.locator('#tenant-qr').isVisible(),false);
+    assert.match(await page.locator('#qr-entry-label').textContent(),/原版/);
     const output=path.join(root,'storage/deploy/browser-qa');fs.mkdirSync(output,{recursive:true});
     await page.locator('#edit-form [name=page_variant]').selectOption('direct');
     await page.locator('#direct-settings').waitFor({state:'visible'});
