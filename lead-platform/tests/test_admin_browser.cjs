@@ -81,7 +81,7 @@ async function main(){
     await page.locator('#edit-form [name=materials_button_text]').fill('获取全部资料');
     await page.locator('#edit-form [name=auth_button_text]').fill('好的');
     await page.locator('#edit-form [name=consult_phone]').fill('0851-12345678');
-    assert.equal(await page.locator('#preview-direct-modal').isVisible(),true);
+    assert.equal(await page.locator('#preview-direct-modal').isVisible(),false);
     assert.equal(await page.locator('#preview-direct-bottom').textContent(),'预约参观');
     await page.locator('#edit-form button.primary').click();
     await page.locator('#edit-dialog').waitFor({state:'hidden'});

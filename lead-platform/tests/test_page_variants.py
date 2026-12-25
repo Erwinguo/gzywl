@@ -40,6 +40,8 @@ class PageVariantsTest(unittest.TestCase):
         self.assertEqual(public['consult_phone'], '0851-12345678')
         self.assertEqual(public['materials_button_text'], '获取全部资料')
         self.assertNotIn('images', public)
+        _, direct_public, _ = self.request('/api/mini/page?tenant=direct-test&variant=direct')
+        self.assertEqual(direct_public['images'], [])
         self.assertNotIn('phone', public)
         self.assertEqual(self.request('/api/mini/page?tenant=direct-test&variant=direct')[1]['page_variant'],'direct')
         self.assertEqual(self.request('/api/mini/page?tenant=direct-test&variant=invalid')[0],400)
@@ -61,6 +63,10 @@ class PageVariantsTest(unittest.TestCase):
         with self.app.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM leads').fetchone()[0],0)
         self.assertEqual(self.request('/api/mini/authorize','POST',{'consent':True,'consentText':config['consent'],'code':'phone'},token=token)[0],200)
+        _, returning, _ = self.request('/api/mini/login','POST',{'tenant':'direct-test','code':'native-user','variant':'direct'})
+        self.assertTrue(returning['phoneAuthorized'])
+        _, classic_login, _ = self.request('/api/mini/login','POST',{'tenant':'direct-test','code':'native-user','variant':'classic'})
+        self.assertFalse(classic_login['phoneAuthorized'])
         self.assertEqual(self.request('/api/mini/content',token=token)[1]['images'],[])
         self.request(target+'/images','POST',{'slot':1,'data':base64.b64encode(PNG).decode()},self.admin)
         for preference in ('classic','direct'):
@@ -70,6 +76,11 @@ class PageVariantsTest(unittest.TestCase):
                 self.assertEqual(status,200)
                 self.assertEqual(page['page_variant'],variant,'both routes stay independent of the preview preference')
                 self.assertEqual(page['slug'],'direct-test')
+                if variant == 'direct':
+                    self.assertEqual(len(page['images']), 1)
+                    self.assertEqual(self.request(page['images'][0])[0], 200)
+                else:
+                    self.assertNotIn('images', page)
         for variant in ('classic','direct'):
             self.assertEqual(self.request(target+'/qrcode','POST',{'version':'develop','page_variant':variant},self.admin)[0],200)
             self.assertEqual(self.app.wx.last_qrcode_variant,variant)

@@ -118,7 +118,7 @@ async function editTenant(id) {
   renderUploads(); $('#edit-dialog').showModal();
 }
 function renderUploads() {
-  $('#uploads').innerHTML = ($('#edit-form').elements.page_variant.value==='direct' ? ['页面主图 · 公开展示','内容图 1 · 可选，授权可见','内容图 2 · 可选，授权可见'] : ['头部图 · 公开','内容图 1 · 授权可见','内容图 2 · 可选']).map((label,slot) => {
+  $('#uploads').innerHTML = ($('#edit-form').elements.page_variant.value==='direct' ? ['页面主图 · 公开展示','内容图 1 · 可选，公开展示','内容图 2 · 可选，公开展示'] : ['头部图 · 公开','内容图 1 · 授权可见','内容图 2 · 可选']).map((label,slot) => {
     const image = currentTenant.images.find(i=>i.slot===slot);
     return `<div class="upload-box"><b>${label}</b>${image?`<img src="${basePath}/api/media/${image.id}" alt="${label}">`:'<div class="muted">＋</div>'}<small>PNG / JPG / WebP · ≤5MB</small><input type="file" accept="image/png,image/jpeg,image/webp" data-upload="${slot}" aria-label="上传${label}">${slot===2 && image?'<button class="text-btn" type="button" id="remove-image">移除此图</button>':''}</div>`;
   }).join('');
@@ -135,13 +135,14 @@ function renderPagePreview() {
   $('#preview-lock').hidden=direct;
   $('#preview-body').classList.toggle('direct-preview',direct);
   $('#preview-title').textContent=f.elements.title.value;
-  for(const id of ['preview-direct-top','preview-direct-bottom','preview-direct-modal'])$('#'+id).hidden=!direct;
+  for(const id of ['preview-direct-top','preview-direct-bottom'])$('#'+id).hidden=!direct;
   $('#preview-direct-top').innerHTML='<span>小螺生活</span><button type="button" disabled>'+escape(f.elements.top_button_text.value)+'</button>';
   $('#preview-direct-bottom').innerHTML='<button type="button" disabled>'+escape(f.elements.bottom_button_text.value)+'</button>';
+  $('#preview-direct-modal').hidden=true;
   $('#preview-direct-modal').innerHTML='<div class="preview-auth-card"><div class="preview-auth-body"><h3><span class="preview-auth-shield" aria-hidden="true"></span>授权手机号</h3><p>为了更好的服务体验，请授权手机号</p></div><div class="preview-auth-actions"><span>暂不授权</span><b>'+escape(f.elements.auth_button_text.value)+'</b></div></div>';
-  $('#preview-caption').textContent=direct ? '直接授权版 · 主图公开展示，微信授权成功后移除浮层；内容图仍受授权保护。' : '原版（小螺互动）· 内容图由后端校验授权后提供。';
+  $('#preview-caption').textContent=direct ? '直接授权版 · 全部图片直接展示，按钮先授权手机号，授权后再次点击拨打咨询电话。' : '原版（小螺互动）· 内容图由后端校验授权后提供。';
   const header = currentTenant.images.find(i=>i.slot===0);
-  $('#preview-header').innerHTML = header?`<img src="${basePath}/api/media/${header.id}" alt="头部图预览">`:'上传头部图后在此预览';
+  $('#preview-header').innerHTML = header?(direct ? currentTenant.images : [header]).slice().sort((a,b)=>a.slot-b.slot).map(image=>`<img src="${basePath}/api/media/${image.id}" alt="页面图片预览">`).join(''):'上传头部图后在此预览';
 }
 async function upload(input) {
   const file = input.files[0]; if (!file) return;

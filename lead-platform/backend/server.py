@@ -451,7 +451,7 @@ def handler(app):
             row = db.execute('SELECT m.*,t.active FROM media m JOIN tenants t ON t.id=m.tenant_id WHERE m.id=?', (media_id,)).fetchone()
             if not row:
                 raise AppError('图片不存在', 404)
-            allowed = row['slot'] == 0 and row['active']
+            allowed = row['active'] and (row['slot'] == 0 or q.get('browse') == '1')
             if not allowed and q.get('sig'):
                 message = f"{media_id}:{q.get('session', '')}:{q.get('expires', '')}"
                 sig = hmac.new(app.signing, message.encode(), hashlib.sha256).hexdigest()
@@ -484,8 +484,9 @@ def handler(app):
                 settings = self.page_settings(db, row['id'])
                 if variant:
                     settings['page_variant'] = variant
+                images = [app.base_path + '/api/media/' + image['id'] + '?browse=1' for image in db.execute('SELECT id FROM media WHERE tenant_id=? AND slot>0 ORDER BY slot', (row['id'],))] if variant == 'direct' else []
                 ads_enabled = bool(tencent_ads.destination(app.store.folder, row['id']))
-                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'ads_enabled': ads_enabled, 'header': app.base_path + '/api/media/' + header['id'] if header else '', **settings})
+                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'ads_enabled': ads_enabled, **({'images': images} if variant == 'direct' else {}), 'header': app.base_path + '/api/media/' + header['id'] if header else '', **settings})
             if path == '/api/mini/login' and self.command == 'POST':
                 app.limit(('wxlogin', self.client_ip), 30)
                 data = self.body()
@@ -495,8 +496,9 @@ def handler(app):
                 openid = app.wx.login(text(data, 'code', 256))
                 token = secrets.token_urlsafe(32)
                 db.execute('DELETE FROM sessions WHERE expires<?', (int(time.time()),))
-                db.execute('INSERT INTO sessions(token,tenant_id,openid,expires) VALUES(?,?,?,?)', (token_hash(token), tenant['id'], openid, int(time.time()) + 7200))
-                return self.send(200, {'token': token})
+                authorized = data.get('variant') == 'direct' and bool(db.execute('SELECT 1 FROM leads WHERE tenant_id=? AND openid=?', (tenant['id'], openid)).fetchone())
+                db.execute('INSERT INTO sessions(token,tenant_id,openid,expires,authorized) VALUES(?,?,?,?,?)', (token_hash(token), tenant['id'], openid, int(time.time()) + 7200, authorized))
+                return self.send(200, {'token': token, 'phoneAuthorized': authorized})
             session, tenant = self.auth(db, mini=True)
             if path == '/api/mini/authorize' and self.command == 'POST':
                 app.limit(('phone', session['token']), 10, 300)

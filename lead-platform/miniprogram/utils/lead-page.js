@@ -60,7 +60,7 @@ Page({
  request:function(path,data,method) {
   var page=this,token=this.data.token;
   return requestJSON({url:this.url(path),method:method || 'GET',data:data,token:token}).catch(function(error) {
-   if(error.status===401 && !page._disposed && page.data.token===token)page.setData({token:'',unlocked:false,phoneAuthorized:false,images:[],authModal:page.data.pageVariant==='direct',loginError:'登录已过期，请重试微信登录'});
+   if(error.status===401 && !page._disposed && page.data.token===token){ page.setData({token:'',phoneAuthorized:false,authModal:false,loginError:'登录已过期，请重试微信登录'}); if(variant==='classic')page.setData({unlocked:false,images:[]}); }
    throw error;
   });
  },
@@ -109,8 +109,8 @@ Page({
       var direct=page.entryVariant==='direct';
       page.adsEnabled=config.ads_enabled===true;
       page.setData({adsOffered:!!(page.adClick && page.adsEnabled)});
-      stop(); page.setData({loading:false,error:'',errorCode:'',loadStage:'页面已就绪',name:config.name,title:config.title,consentText:config.consent,header:header,headerFailed:false,
-       consultPhone:config.consult_phone || '',pageVariant:direct ? 'direct' : 'classic',authModal:direct && !page._directDismissed && !page.data.phoneAuthorized,
+      stop(); page.setData({loading:false,error:'',errorCode:'',loadStage:'页面已就绪',name:config.name,title:config.title,consentText:config.consent,header:header,headerFailed:false,images:direct ? (config.images || []).map(function(image) { return page.assetUrl(image); }) : [],unlocked:direct,
+       consultPhone:config.consult_phone || '',pageVariant:direct ? 'direct' : 'classic',authModal:false,
        topButtonText:config.top_button_text || '获取项目详情',bottomButtonText:config.bottom_button_text || '立即预约 前往参观',authButtonText:config.auth_button_text || '好的',materialsButtonText:config.materials_button_text || '获取全部资料'});
       wx.setNavigationBarTitle({title:config.title});
       // Login failure must never prevent the public header and consent UI from rendering.
@@ -125,11 +125,12 @@ Page({
   if(this._loginInFlight)return this._loginInFlight;
   var page=this, sequence=++this._loginSeq;
   this._contentSeq=(this._contentSeq || 0)+1;
-  this.setData({loginError:'',loginPending:true,token:'',phoneAuthorized:false,unlocked:false,images:[],contentLoading:false,authorizing:false});
+  this.setData({loginError:'',loginPending:true,token:'',phoneAuthorized:false,contentLoading:false,authorizing:false});
+  if(variant==='classic')this.setData({unlocked:false,images:[]});
   var pending=new Promise(function(resolve,reject) {
    wx.login({timeout:10000,success:function(result) { if(result.code)resolve(result.code); else reject(new Error('微信登录失败')); },fail:function() { reject(new Error('微信登录失败，请重试。')); }});
-  }).then(function(code) { if(page._disposed || sequence!==page._loginSeq)return; return page.request('/api/mini/login',{tenant:page.tenant,code:code},'POST'); })
-   .then(function(result) { if(!page._disposed && sequence===page._loginSeq && result)page.setData({token:result.token}); })
+  }).then(function(code) { if(page._disposed || sequence!==page._loginSeq)return; return page.request('/api/mini/login',{tenant:page.tenant,code:code,variant:variant},'POST'); })
+   .then(function(result) { if(!page._disposed && sequence===page._loginSeq && result)page.setData({token:result.token,phoneAuthorized:variant==='direct' && result.phoneAuthorized===true}); })
    .catch(function(error) { if(!page._disposed && sequence===page._loginSeq)page.setData({loginError:messageOf(error)}); })
    .then(function() { if(sequence===page._loginSeq) { page._loginInFlight=null; if(!page._disposed)page.setData({loginPending:false}); } });
   this._loginInFlight=pending;
@@ -140,15 +141,10 @@ Page({
  dismissAuth:function() { if(this.data.authorizing)return; this._directDismissed=true; this.setData({authModal:false,message:''}); },
  preventScroll:function() {},
  authorizeForCall:function(event) {
-  var page=this,detail=event && event.detail || {};
-  if(!detail.code && /deny|cancel/i.test(String(detail.errMsg || ''))) {
-   this.setData({callDirect:true,authModal:false,message:'您已拒绝手机号授权，可直接拨打咨询电话。'});
-   this.callConsultation(); return;
-  }
-  var pending=this.authorize(event);
-  if(pending && pending.then)return pending.then(function() { if(!page._disposed && page.data.phoneAuthorized)page.callConsultation(); });
+  return this.authorize(event);
  },
  callConsultation:function() {
+  if(!this.data.phoneAuthorized) { this.setData({message:'请先授权手机号。'}); return; }
   if(this.data.calling)return;
   var page=this,number=String(this.data.consultPhone || '').replace(/[ -]/g,'');
   if(!/^\+?[0-9]{5,24}$/.test(number)) { this.setData({message:'咨询电话尚未配置，请联系服务方。'}); return; }
@@ -162,7 +158,7 @@ Page({
  authorize:function(event) {
   var page=this;
   if(this.data.authorizing)return;
-  if(this.data.phoneAuthorized)return this.refreshContent();
+  if(this.data.phoneAuthorized)return variant==='direct' ? this.callConsultation() : this.refreshContent();
   if(!this.data.consented) { this.askConsent(); return; }
   if(!this.data.token || this.data.loginPending) { this.setData({message:'请等待微信连接完成后再授权。'}); return; }
   var token=this.data.token,loginSequence=this._loginSeq;
@@ -183,7 +179,7 @@ Page({
    submission.ad_click_id=this.adClick;
   }
   return this.request('/api/mini/authorize',submission,'POST')
-   .then(function() { if(page._disposed || page.data.token!==token || page._loginSeq!==loginSequence)return; page.setData({phoneAuthorized:true,authModal:false}); return page.refreshContent(); })
+   .then(function() { if(page._disposed || page.data.token!==token || page._loginSeq!==loginSequence)return; page.setData({phoneAuthorized:true,authModal:false}); if(variant==='classic')return page.refreshContent(); page.setData({message:'手机号已授权，点击咨询按钮即可拨打电话。'}); })
    .catch(function(error) { if(!page._disposed && page.data.token===token && page._loginSeq===loginSequence)page.setData({message:messageOf(error)}); })
    .then(function() { if(!page._disposed && page.data.token===token && page._loginSeq===loginSequence)page.setData({authorizing:false}); });
  },

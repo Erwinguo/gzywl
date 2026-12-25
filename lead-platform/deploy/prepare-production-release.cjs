@@ -1,7 +1,7 @@
 // Combined production allowlist: homepage, existing lead entry and independent bank service.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),source=path.join(root,'miniprogram');
-const version='1.2.1';
+const version='1.2.2';
 const pages=['pages/home/index','pages/index/index','pages/direct/index','pages/branches/index'];
 const files=['project.config.json','utils/request.js','utils/lead-page.js','utils/branches.js',...pages.flatMap(page=>['js','json','wxml','wxss'].map(ext=>page+'.'+ext))];
 function prepare(){
