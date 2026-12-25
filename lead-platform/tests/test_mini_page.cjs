@@ -54,6 +54,18 @@ function page(options={}) {
 async function run(){
   let direct=page({config:{page_variant:'direct',top_button_text:'获取报价',materials_button_text:'获取全部资料'},emptyContent:true});
   direct.onLoad({tenant:'direct-customer'});await flush();
+  for(const routeVariant of ['classic','direct']) {
+    const tracked=page({routeVariant,config:{ads_enabled:true}});
+    tracked.onLoad({tenant:'tracked',qz_gdt:'one-click'});await flush();
+    assert.equal(tracked.data.adsRegistration,false);
+    tracked.onAdsRegistration({detail:{value:['reservation']}});
+    await tracked.authorize({detail:{code:'registration'}});
+    const sent=calls.find(call=>call.url.includes('/authorize')).data;
+    assert.equal(sent.ad_click_id,'one-click');assert.equal(sent.ads_registration,'reservation-v1');
+    assert.ok(!tracked.onShareAppMessage().path.includes('one-click'));
+  }
+  direct=page({config:{page_variant:'direct',top_button_text:'获取报价',materials_button_text:'获取全部资料'},emptyContent:true});
+  direct.onLoad({tenant:'direct-customer'});await flush();
   assert.match(calls[0].url,/variant=direct/);
   assert.match(direct.onShareAppMessage().path,/^\/pages\/direct\/index\?tenant=/,'direct shares keep the direct entry');
   assert.equal(direct.data.authModal,true);assert.equal(direct.data.topButtonText,'获取报价');

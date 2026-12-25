@@ -85,6 +85,8 @@ class Store:
             db.execute('INSERT OR IGNORE INTO migrations VALUES(3)')
             from .branches import initialize
             initialize(db)
+            from . import tencent_ads
+            tencent_ads.initialize(db)
             if not db.execute("SELECT 1 FROM accounts WHERE role='admin'").fetchone():
                 if len(password) < 12:
                     raise RuntimeError('首次启动必须设置至少 12 位 ADMIN_PASSWORD')

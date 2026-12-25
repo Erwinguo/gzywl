@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .core import ROOT, AppError, Store, now, password_hash, password_ok, text, token_hash
 from .wechat import WeChat
 from .exports import xlsx, database
-from . import branches
+from . import branches, tencent_ads
 
 
 class Application:
@@ -484,7 +484,8 @@ def handler(app):
                 settings = self.page_settings(db, row['id'])
                 if variant:
                     settings['page_variant'] = variant
-                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'header': app.base_path + '/api/media/' + header['id'] if header else '', **settings})
+                ads_enabled = bool(tencent_ads.destination(app.store.folder, row['id']))
+                return self.send(200, {'slug': row['slug'], 'name': row['name'], 'title': row['title'], 'consent': row['consent'], 'ads_enabled': ads_enabled, 'header': app.base_path + '/api/media/' + header['id'] if header else '', **settings})
             if path == '/api/mini/login' and self.command == 'POST':
                 app.limit(('wxlogin', self.client_ip), 30)
                 data = self.body()
@@ -504,9 +505,15 @@ def handler(app):
                     raise AppError('请阅读并同意当前隐私授权说明')
                 source = text(data, 'source', 80, 0) or '直接访问'
                 phone = app.wx.phone(text(data, 'code', 256))
+                new_id = secrets.token_hex(12)
                 db.execute('''INSERT INTO leads(id,tenant_id,openid,phone,source,consent,created,last_seen)
                     VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,openid,phone) DO UPDATE SET last_seen=excluded.last_seen,consent=excluded.consent''',
-                    (secrets.token_hex(12), tenant['id'], session['openid'], phone, source, tenant['consent'], now(), now()))
+                    (new_id, tenant['id'], session['openid'], phone, source, tenant['consent'], now(), now()))
+                if data.get('ads_registration') == 'reservation-v1':
+                    lead = db.execute('SELECT id FROM leads WHERE tenant_id=? AND openid=? AND phone=?',
+                                      (tenant['id'], session['openid'], phone)).fetchone()
+                    tencent_ads.enqueue(db, tencent_ads.destination(app.store.folder, tenant['id']),
+                                       lead['id'], data.get('ad_click_id'), int(time.time()))
                 db.execute('UPDATE sessions SET authorized=1 WHERE token=?', (session['token'],))
                 return self.send(200, {'ok': True})
             if path == '/api/mini/content' and self.command == 'GET':
@@ -579,12 +586,16 @@ def main():
     port = int(os.getenv('PORT', '8770'))
     server = ThreadingHTTPServer((host, port), handler(app))
     server.daemon_threads = True
+    stop = threading.Event()
+    if app.wx.appid:
+        threading.Thread(target=tencent_ads.run, args=(app.store, app.wx.appid, stop), daemon=True).start()
     print(json.dumps({'event': 'started', 'url': f'http://{host}:{port}'}), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stop.set()
         server.server_close()
 
 

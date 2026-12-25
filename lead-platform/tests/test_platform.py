@@ -13,6 +13,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from backend.server import Application, handler
+from backend import tencent_ads
+from unittest.mock import patch
 
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+afoQAAAAASUVORK5CYII=')
 
@@ -125,6 +127,36 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(self.request('/api/mini/content', token=token)[0],403)
         for _ in range(2):
             self.assertEqual(self.request('/api/mini/authorize','POST',body,token=token)[0],200)
+        routes = {ids[0]: {'account_id': 101, 'user_action_set_id': 202, 'access_token': 'fixture'}}
+        (self.app.store.folder / 'tencent-ads.json').write_text(json.dumps(routes))
+        self.assertTrue(self.request('/api/mini/page?tenant=client-a')[1]['ads_enabled'])
+        self.assertFalse(self.request('/api/mini/page?tenant=client-b')[1]['ads_enabled'])
+        event = {**body, 'ads_registration': 'reservation-v1', 'ad_click_id': 'fake-click'}
+        for submission in ({**event, 'ad_click_id': ''}, {**event, 'ads_registration': False}):
+            self.assertEqual(self.request('/api/mini/authorize', 'POST', submission, token=token)[0], 200)
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM ad_reservations').fetchone()[0], 0)
+        for _ in range(2):
+            self.assertEqual(self.request('/api/mini/authorize', 'POST', event, token=token)[0], 200)
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM ad_reservations').fetchone()[0], 1)
+        with patch('backend.tencent_ads.build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.read.side_effect = [b'{"code":30000}', b'{"code":0}']
+            requests = []
+            for _ in range(2):
+                self.assertTrue(tencent_ads.deliver_one(self.app.store, 'test-app'))
+                requests.append(json.loads(opener.return_value.open.call_args.args[0].data))
+                with self.app.store.connect() as db:
+                    db.execute('UPDATE ad_reservations SET due=0')
+            self.assertEqual(requests[0], requests[1])
+            action = requests[0]['actions'][0]
+            self.assertEqual((requests[0]['account_id'], requests[0]['user_action_set_id']), (101, 202))
+            self.assertEqual(action['action_type'], 'RESERVATION')
+            self.assertEqual(action['trace'], {'click_id': 'fake-click'})
+            self.assertEqual(action['user_id'], {'wechat_app_id': 'test-app', 'wechat_openid': 'openid-visitor'})
+            self.assertNotIn('13800138000', str(requests))
+            self.assertFalse(tencent_ads.deliver_one(self.app.store, 'test-app'))
         status, content, _ = self.request('/api/mini/content',token=token)
         self.assertEqual(status,200); self.assertEqual(len(content['images']),2)
         url = content['images'][0]

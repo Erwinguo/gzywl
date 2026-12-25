@@ -46,7 +46,7 @@ async function main() {
   const project=new ci.Project({appid,type:'miniProgram',projectPath,privateKeyPath:resolvedKey,
     ignores:['node_modules/**/*','**/*.key','**/*.pem','**/.env','README.md']});
   const output=path.join(root,'storage','deploy');fs.mkdirSync(output,{recursive:true});
-  const options={project,desc:releaseProfile ? '小螺生活 · 新增可选直接授权页及可配置按钮文案' : teamProfile ? '线索收集团队测试 · 现有测试页面 · 手机号授权与内容展示' : branchProfile ? '中信银行北京分行 · 附近网点推荐与企业微信联系' : '鹦鹉螺客户线索收集 · 内部联调',robot:releaseProfile ? 3 : teamProfile ? 2 : 1,
+  const options={project,desc:releaseProfile ? '小螺互动 · 两种入口支持腾讯广告报名归因' : teamProfile ? '线索收集团队测试 · 现有测试页面 · 手机号授权与内容展示' : branchProfile ? '中信银行北京分行 · 附近网点推荐与企业微信联系' : '鹦鹉螺客户线索收集 · 内部联调',robot:releaseProfile ? 3 : teamProfile ? 2 : 1,
     setting:{useProjectConfig:true},onProgressUpdate:()=>{}};
   if(mode==='compiled') {
     await ci.getCompiledResult({...options,version},path.join(output,releaseProfile ? 'compiled-production.zip' : teamProfile ? 'compiled-team.zip' : branchProfile ? 'compiled-branches.zip' : leadProfile ? 'compiled-leads.zip' : 'compiled-miniprogram.zip'));

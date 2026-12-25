@@ -7,11 +7,30 @@ Page({
  onLoad:function(options) {
   this.entryVariant=variant; this.pagePath=variant==='direct' ? '/pages/direct/index' : '/pages/index/index';
   this._entry=options || {}; this._disposed=false; this._loadId=0; this._loginSeq=0;
+  this.setData({adsNotice:'我要报名咨询，同意提交后将本次报名、广告点击标识和小程序用户标识提供给腾讯广告，用于统计投放效果。',adsRegistration:false});
+  this.setAdEntry(this._entry);
   this.setData({teamMode:!!(getApp().globalData && getApp().globalData.teamTest),build:getApp().globalData.buildVersion || this.data.build});
   try { this.readEntry(); this.retry(); } catch(error) { this.showLoadError(error,'STARTUP'); }
  },
  onUnload:function() { this._disposed=true; this._loginSeq++; this._contentSeq=(this._contentSeq || 0)+1; if(this.activePageLoad)this.activePageLoad.cancel(); },
- onShow:function() { if(this.data.phoneAuthorized && this.data.token && !this.data.contentLoading)this.refreshContent(); },
+ onShow:function() {
+  var current=wx.getEnterOptionsSync && wx.getEnterOptionsSync();
+  if(current && current.path===this.pagePath.slice(1)) {
+   var query=current.query || {};
+   if(query.tenant===this._entry.tenant && query.ref===this._entry.ref)this.setAdEntry(query);
+   else this.setAdEntry({});
+  }
+  if(this.data.phoneAuthorized && this.data.token && !this.data.contentLoading)this.refreshContent();
+ },
+ setAdEntry:function(query) {
+  var click=query.gdt_vid || query.qz_gdt;
+  if(typeof click!=='string' || !/^[A-Za-z0-9._~=-]{1,512}$/.test(click) || query.scene || query.source==='share')click='';
+  if(this.adClick!==click) {
+   this.adClick=click;
+   this.setData({adsOffered:!!(click && this.adsEnabled),adsRegistration:false});
+  }
+ },
+ onAdsRegistration:function(event) { this.setData({adsRegistration:event.detail.value.indexOf('reservation')>=0}); },
  readEntry:function() {
   var entry=this._entry || {}, fallback={};
   if(wx.getEnterOptionsSync)fallback=(wx.getEnterOptionsSync() || {}).query || {};
@@ -88,6 +107,8 @@ Page({
       if(!page.tenant)throw new Error('客户入口数据缺失，请重新扫码。');
       var header=config.header ? page.assetUrl(config.header) : '';
       var direct=page.entryVariant==='direct';
+      page.adsEnabled=config.ads_enabled===true;
+      page.setData({adsOffered:!!(page.adClick && page.adsEnabled)});
       stop(); page.setData({loading:false,error:'',errorCode:'',loadStage:'页面已就绪',name:config.name,title:config.title,consentText:config.consent,header:header,headerFailed:false,
        consultPhone:config.consult_phone || '',pageVariant:direct ? 'direct' : 'classic',authModal:direct && !page._directDismissed && !page.data.phoneAuthorized,
        topButtonText:config.top_button_text || '获取项目详情',bottomButtonText:config.bottom_button_text || '立即预约 前往参观',authButtonText:config.auth_button_text || '好的',materialsButtonText:config.materials_button_text || '获取全部资料'});
@@ -156,7 +177,12 @@ Page({
    return;
   }
   this.setData({authorizing:true,message:''});
-  return this.request('/api/mini/authorize',{code:detail.code,consent:true,consentText:this.data.consentText,source:this.source},'POST')
+  var submission={code:detail.code,consent:true,consentText:this.data.consentText,source:this.source};
+  if(this.data.adsOffered && this.data.adsRegistration && this.adClick) {
+   submission.ads_registration='reservation-v1';
+   submission.ad_click_id=this.adClick;
+  }
+  return this.request('/api/mini/authorize',submission,'POST')
    .then(function() { if(page._disposed || page.data.token!==token || page._loginSeq!==loginSequence)return; page.setData({phoneAuthorized:true,authModal:false}); return page.refreshContent(); })
    .catch(function(error) { if(!page._disposed && page.data.token===token && page._loginSeq===loginSequence)page.setData({message:messageOf(error)}); })
    .then(function() { if(!page._disposed && page.data.token===token && page._loginSeq===loginSequence)page.setData({authorizing:false}); });
