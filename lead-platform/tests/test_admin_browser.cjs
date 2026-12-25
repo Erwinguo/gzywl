@@ -44,6 +44,11 @@ async function main(){
     await page.getByRole('button',{name:'配置页面 →'}).click();
     await page.locator('#qr-version').waitFor();assert.equal(await page.locator('#qr-version').inputValue(),'develop');
     await page.locator('#generate-qr').click();await page.locator('#tenant-qr').waitFor({state:'visible'});
+    assert.match(await page.locator('#qr-feedback').textContent(),/已生成/);
+    assert.equal(await page.locator('#tenant-qr-image').evaluate(image=>{
+      const r=image.getBoundingClientRect(),dialog=image.closest('dialog').getBoundingClientRect();
+      return image.naturalWidth>0 && r.top>=Math.max(0,dialog.top) && r.bottom<=Math.min(innerHeight,dialog.bottom);
+    }),true,'the generated image must decode and scroll into the open dialog viewport');
     assert.match(await page.locator('#tenant-qr-label').textContent(),/开发测试码/);
     const download=page.waitForEvent('download');await page.locator('#download-qr').click();
     assert.equal((await download).suggestedFilename(),'browser-qa-classic-develop.png');
@@ -57,8 +62,16 @@ async function main(){
     assert.match(await page.locator('#tenant-qr-label').textContent(),/直接授权版/);
     const directDownload=page.waitForEvent('download');await page.locator('#download-qr').click();
     assert.equal((await directDownload).suggestedFilename(),'browser-qa-direct-develop.png');
+    await page.route('**/api/tenants/*/qrcode',route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({message:'微信页面校验失败（41030）'})}));
+    await page.locator('#generate-qr').click();
+    await page.waitForFunction(()=>document.querySelector('#qr-feedback').dataset.kind==='error');
+    assert.equal(await page.locator('#edit-dialog #qr-feedback').isVisible(),true,'errors must remain visible inside the modal');
+    assert.match(await page.locator('#qr-feedback').textContent(),/41030/);
+    assert.equal(await page.locator('#tenant-qr').isVisible(),false);
+    await page.unroute('**/api/tenants/*/qrcode');
     await page.locator('#edit-form [name=page_variant]').selectOption('classic');
     assert.equal(await page.locator('#tenant-qr').isVisible(),false);
+    assert.equal(await page.locator('#qr-feedback').isVisible(),false,'changing the entry clears its old result or error');
     assert.match(await page.locator('#qr-entry-label').textContent(),/原版/);
     const output=path.join(root,'storage/deploy/browser-qa');fs.mkdirSync(output,{recursive:true});
     await page.locator('#edit-form [name=page_variant]').selectOption('direct');
